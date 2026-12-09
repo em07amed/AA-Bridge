@@ -243,4 +243,12 @@
     <string name="obd_problem_no_ecu">OBD: the car isn\'t answering</string>
     <string name="obd_say_cold">The engine is cold, %1$d degrees. Drive off gently and keep the revs under 2500 until it reaches 80.</string>
     <string name="obd_say_warm">The engine is warm. Drive normally.</string>
+    <string name="sky_clear">Clear</string>
+    <string name="sky_partly">Partly cloudy</string>
+    <string name="sky_cloudy">Cloudy</string>
+    <string name="sky_fog">Fog</string>
+    <string name="sky_drizzle">Drizzle</string>
+    <string name="sky_rain">Rain</string>
+    <string name="sky_snow">Snow</string>
+    <string name="sky_storm">Thunderstorm</string>
 </resources>

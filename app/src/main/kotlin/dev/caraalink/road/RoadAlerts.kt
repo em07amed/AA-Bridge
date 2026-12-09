@@ -53,6 +53,8 @@ data class RoadState(
     val onRoad: Boolean = false,
     /** Outside temperature (Open-Meteo) and the city the car is in (phone geocoder). */
     val tempC: Int? = null,
+    /** The sky now ("☀️ صافي"), with the temperature. */
+    val weather: String? = null,
     val city: String? = null,
     val over: Boolean = false,
     /** Well over: 20 km/h or 20 % above the limit, whichever is more. */
@@ -592,6 +594,17 @@ object RoadAlerts {
 
     private var prayerName = PrayerTimes.Prayer.FAJR
 
+    private val SKY_NAMES = mapOf(
+        Sky.CLEAR to R.string.sky_clear,
+        Sky.PARTLY to R.string.sky_partly,
+        Sky.CLOUDY to R.string.sky_cloudy,
+        Sky.FOG to R.string.sky_fog,
+        Sky.DRIZZLE to R.string.sky_drizzle,
+        Sky.RAIN to R.string.sky_rain,
+        Sky.SNOW to R.string.sky_snow,
+        Sky.STORM to R.string.sky_storm,
+    )
+
     private val PRAYER_NAMES = mapOf(
         PrayerTimes.Prayer.FAJR to R.string.prayer_fajr,
         PrayerTimes.Prayer.DHUHR to R.string.prayer_dhuhr,
@@ -713,6 +726,8 @@ object RoadAlerts {
     // language. Both off the network thread; failures just keep the last values.
 
     private var tempC: Int? = null
+    private var sky: Sky? = null
+    private var skyDay = true
     private var city: String? = null
     private var placeAt: LatLon? = null
     private var placeTime = 0L
@@ -731,15 +746,21 @@ object RoadAlerts {
         val lang = voiceCtx?.resources?.configuration?.locales?.get(0) ?: ctx.resources.configuration.locales[0]
         net.execute {
             val t = runCatching {
-                val url = "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m"
-                    .format(Locale.US, at.lat, at.lon)
+                val url = ("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" +
+                    "&current=temperature_2m,weather_code,is_day").format(Locale.US, at.lat, at.lon)
                 val c = URL(url).openConnection() as HttpURLConnection
                 c.connectTimeout = 10_000
                 c.readTimeout = 15_000
                 c.setRequestProperty("User-Agent", UA)
                 val body = c.inputStream.bufferedReader().use { it.readText() }
                 c.disconnect()
-                JSONObject(body).getJSONObject("current").getDouble("temperature_2m").roundToInt()
+                val cur = JSONObject(body).getJSONObject("current")
+                if (cur.has("weather_code")) {
+                    val code = cur.getInt("weather_code")
+                    val day = cur.optInt("is_day", 1) == 1
+                    h.post { sky = Sky.of(code); skyDay = day }
+                }
+                cur.getDouble("temperature_2m").roundToInt()
             }.onFailure { logger?.log("weather failed: $it") }.getOrNull()
             val name = runCatching {
                 @Suppress("DEPRECATION")
@@ -1101,6 +1122,7 @@ object RoadAlerts {
             limitFromUser = lim.fromUser,
             onRoad = road != null,
             tempC = tempC.takeIf { AppSettings.roadShowWeather(ctx) },
+            weather = sky?.takeIf { AppSettings.roadShowWeather(ctx) }?.let { it.emoji(skyDay) + " " + ctx.getString(SKY_NAMES.getValue(it)) },
             city = city.takeIf { AppSettings.roadShowWeather(ctx) },
             over = kmh != null && limit != null && kmh > limit + AppSettings.roadTolerance(ctx),
             wayOver = kmh != null && limit != null && kmh >= limit + maxOf(20.0, limit * 0.2),

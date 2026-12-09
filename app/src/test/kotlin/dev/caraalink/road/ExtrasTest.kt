@@ -64,4 +64,15 @@ class ExtrasTest {
         assertEquals(400.0, TripStats.oilRemainingKm(54_600.0, 50_000.0, 5_000.0), 0.01)
         assertEquals(-100.0, TripStats.oilRemainingKm(55_100.0, 50_000.0, 5_000.0), 0.01)
     }
+
+    @Test
+    fun skyFromWeatherCode() {
+        assertEquals(Sky.CLEAR, Sky.of(0))
+        assertEquals(Sky.PARTLY, Sky.of(2))
+        assertEquals(Sky.FOG, Sky.of(45))
+        assertEquals(Sky.RAIN, Sky.of(63))
+        assertEquals(Sky.RAIN, Sky.of(81))
+        assertEquals(Sky.STORM, Sky.of(95))
+        assertEquals("🌙", Sky.CLEAR.emoji(false))
+    }
 }

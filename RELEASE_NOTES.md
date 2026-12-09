@@ -1,17 +1,12 @@
 ## الجديد في النسخة دي
 
-**⬛ شريط واحد فوق**
-- الحرارة والمدينة والصلاة وقراءات المكنة بقوا كلهم في سطر واحد، على شريط أسود بعرض الشاشة كلها فوق، والخط عادي مش عريض.
-- المكنة الباردة بتظهر بالأزرق "❄ 45° → 80°"، والتحذيرات بالأحمر.
-- علامة الحد والرادار والمطبات لسه في مكانهم، تحت الشريط على طول.
-- Android Auto بقى بيسيب مكان الشريط فاضي من أزراره: خانة البحث وكارت الاتجاهات والزراير بتنزل تحت الشريط، والخريطة بس اللي بتكمّل تحته. (لازم تفصل وتوصّل الكابل مرة بعد التحديث.)
-
-**🚫 شلنا يوتيوب**
-- زرار يوتيوب والإعداد بتاعه اتشالوا.
+**🚦 علامة الحد والطقس في الشريط**
+- علامة الحد بقت في الشريط الأسود فوق، بنفس الدايرة: أخضر لو في الحد، برتقالي لو عدّيته، وأحمر لو عدّيته بكتير، ورمادي "؟" لو الحد مش معروف.
+- دوس على الشريط وقول الحد أو "رادار" أو "مطب". ودوس مطوّل عشان تكتم الصوت، و🔇 بيظهر جنب العلامة.
+- حالة الطقس بقت جنب الحرارة: ☀️ صافي، ⛅ غائم جزئياً، 🌧️ مطر، 🌫️ شبورة، وغيرهم.
 
 ---
 
 ## What's new
 
-- **One black strip across the top:** temperature, city, next prayer and the engine readings in a single line of regular-weight text. A cold engine shows in blue, warnings in red. The limit sign and camera/bump banners sit just under it, and Android Auto is asked (UiConfig content insets) to keep its own buttons, search bar and turn cards out of the strip; only the map runs under it.
-- **YouTube removed.**
+- **Limit sign and weather in the top strip:** the limit sign moved into the strip (green / orange / red ring, grey "?" when unknown). Tap the strip to say a limit, "radar" or "bump"; long-press to mute. The sky (clear, cloudy, rain, fog...) shows next to the temperature.

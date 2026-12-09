@@ -223,4 +223,12 @@
     <string name="obd_problem_no_ecu">OBD: العربية مش بترد</string>
     <string name="obd_say_cold">المكنة باردة، %1$d درجة. اتحرك بهدوء ومتعلّيش اللفات عن 2500 لحد ما توصل 80.</string>
     <string name="obd_say_warm">المكنة سخنت. تقدر تسوق عادي.</string>
+    <string name="sky_clear">صافي</string>
+    <string name="sky_partly">غائم جزئياً</string>
+    <string name="sky_cloudy">غائم</string>
+    <string name="sky_fog">شبورة</string>
+    <string name="sky_drizzle">رذاذ</string>
+    <string name="sky_rain">مطر</string>
+    <string name="sky_snow">تلج</string>
+    <string name="sky_storm">عاصفة رعدية</string>
 </resources>

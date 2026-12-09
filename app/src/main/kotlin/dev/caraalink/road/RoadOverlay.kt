@@ -17,13 +17,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Drawn over Android Auto on the car screen: a limit sign (green ring, orange
- * when over the limit, red when well over), the next camera or speed bump, and a short note
- * after an action. It sits in the same view tree that is encoded to the car,
- * so it needs no help from Android Auto. Only the badges take touches -- tap
- * the sign and speak, long-press it to mute, long-press the camera banner
- * to remove it.
- * Everywhere else, touches fall through to Android Auto.
+ * Drawn over Android Auto on the car screen: a black strip across the top with the
+ * limit sign (green ring, orange when over the limit, red when well over), the weather,
+ * city, next prayer and engine readings; under it the next camera or speed bump and a
+ * short note after an action. It sits in the same view tree that is encoded to the car,
+ * so it needs no help from Android Auto. Tap the strip and speak (a limit, "رادار",
+ * "مطب"), long-press it to mute; long-press the camera banner to remove it.
  */
 @SuppressLint("ViewConstructor")
 /** The black strip across the top of the car screen: its height as a share of the screen height. Android Auto is asked to keep its buttons out of it. */
@@ -36,14 +35,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val radar = label()
     private val bump = label()
-    private val row = LinearLayout(context).apply {
-        // Limit sign on top, speed under it.
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
-        layoutDirection = View.LAYOUT_DIRECTION_LTR // sign then speed, in any language
-    }
-    private val sign = label().apply { setTextColor(Color.BLACK) }
-    private val speed = label()
     private val note = label()
     /**
      * One black strip across the top of the screen: outside temperature and city, the next
@@ -75,22 +66,17 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val vertical = if (corner.startsWith("bottom")) Gravity.BOTTOM else Gravity.TOP
         val horizontal = if (left) Gravity.LEFT else Gravity.RIGHT
         column.gravity = horizontal
-        row.addView(sign)
-        row.addView(speed)
         column.addView(radar)
         column.addView(bump)
-        column.addView(row)
         column.addView(note)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, vertical or horizontal))
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP))
         columnAtTop = vertical == Gravity.TOP
 
-        row.setOnClickListener { RoadAlerts.toggleMute() }
-        row.setOnLongClickListener { RoadAlerts.addCameraHere(); true }
-        // Tap the sign and say the limit (for roads with none, or a wrong one), "رادار" or "مطب".
-        sign.setOnClickListener { VoiceLimit.listen(context) }
-        // The speed is often hidden (Google Maps shows its own), so the sign mutes too.
-        sign.setOnLongClickListener { RoadAlerts.toggleMute(); true }
+        // The limit sign is in the strip now: tap the strip and say the limit (for roads with none,
+        // or a wrong one), "رادار" or "مطب"; long-press it to mute.
+        bar.setOnClickListener { VoiceLimit.listen(context) }
+        bar.setOnLongClickListener { RoadAlerts.toggleMute(); true }
         radar.setOnClickListener { RoadAlerts.toggleMute() }
         radar.setOnLongClickListener { RoadAlerts.removeNextCamera(); true }
         render(last)
@@ -137,17 +123,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         (column.layoutParams as LayoutParams).setMargins(m, if (columnAtTop) m + barHeight else m, m, m)
         column.requestLayout()
 
-        val d = (u * 9f).toInt()
-        sign.layoutParams = LinearLayout.LayoutParams(d, d).apply { bottomMargin = gap }
-        sign.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
-
-        speed.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.2f)
-        // Exactly the sign's width; a default child of the column would stretch to the widest row (the place chip).
-        speed.layoutParams = LinearLayout.LayoutParams(d, LinearLayout.LayoutParams.WRAP_CONTENT)
-        speed.minHeight = d
-        speed.setPadding(0, gap / 2, 0, gap / 2)
-        row.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-
         // Same chip as the temperature and city.
         radar.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         radar.setPadding(gap * 2, gap, gap * 2, gap)
@@ -176,35 +151,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     private fun render(s: RoadState) {
         last = s
-        val u = unit
-
-        // Limit sign: white with a green ring; orange when over the limit, red when well over.
-        // No limit known on a matched road: a "?" sign (grey ring) to tap and say it.
-        val limit = s.limit
-        val ask = limit == null && s.onRoad
-        sign.visibility = if ((limit != null || ask) && s.speedKmh != null) View.VISIBLE else View.GONE
-        if (limit != null || ask) {
-            sign.text = limit?.toString() ?: "?"
-            sign.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (isNight()) NIGHT_SIGN else Color.WHITE)
-                setStroke(
-                    (u * 1.2f).toInt().coerceAtLeast(2),
-                    when {
-                        limit == null -> GREY
-                        s.wayOver -> RED
-                        s.over -> ORANGE
-                        else -> GREEN
-                    },
-                )
-            }
-        }
-
-        // No speed on the overlay (Google Maps shows it); this badge only says the alerts are muted.
-        row.visibility = if (s.speedKmh != null) View.VISIBLE else View.GONE
-        speed.visibility = if (s.speedKmh != null && s.muted) View.VISIBLE else View.GONE
-        speed.text = "🔇"
-        speed.background = rounded(DARK)
 
         val cam = s.cameraM
         radar.visibility = if (cam != null && cam <= 1000) View.VISIBLE else View.GONE
@@ -231,7 +177,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         column.alpha = if (night) 0.8f else 1f
 
         column.visibility =
-            if (row.visibility == View.VISIBLE || radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE ||
+            if (radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE ||
                 note.visibility == View.VISIBLE
             ) View.VISIBLE
             else View.GONE
@@ -243,8 +189,11 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
      */
     private fun renderBar(s: RoadState) {
         val parts = ArrayList<Pair<String, Int>>()
-        listOfNotNull(s.tempC?.let { "$it°" }, s.city).joinToString("  ").takeIf { it.isNotEmpty() }
-            ?.let { parts += it to Color.WHITE }
+        listOfNotNull(
+            listOfNotNull(s.weather?.substringBefore(' '), s.tempC?.let { "$it°" }, s.weather?.substringAfter(' ', "")?.takeIf { it.isNotEmpty() })
+                .joinToString(" ").takeIf { it.isNotEmpty() },
+            s.city,
+        ).joinToString("  ").takeIf { it.isNotEmpty() }?.let { parts += it to Color.WHITE }
         s.prayer?.let { parts += "🕌 $it" to Color.WHITE }
         val o = s.obd
         o?.codes?.firstOrNull()?.let { parts += ("⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "") to WARN }
@@ -264,12 +213,26 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         if (o == null) s.obdProblem?.let { parts += ("🔧 " + context.getString(it)) to Color.WHITE }
 
         val text = android.text.SpannableStringBuilder()
+        // The limit sign first, drawn like the road sign: white disc, ring green / orange (over) / red (well over),
+        // grey with "?" on a road with no known limit.
+        val limit = s.limit
+        if (s.speedKmh != null && (limit != null || s.onRoad)) {
+            val ring = when {
+                limit == null -> GREY
+                s.wayOver -> RED
+                s.over -> ORANGE
+                else -> GREEN
+            }
+            val label = limit?.toString() ?: "?"
+            text.append(label, LimitSpan(label, ring, if (isNight()) NIGHT_SIGN else Color.WHITE), 0)
+            if (s.muted) text.append(" 🔇")
+        }
         for ((k, part) in parts.withIndex()) {
-            if (k > 0) text.append("   •   ", android.text.style.ForegroundColorSpan(SEPARATOR), 0)
+            if (k > 0 || text.isNotEmpty()) text.append("   •   ", android.text.style.ForegroundColorSpan(SEPARATOR), 0)
             text.append(part.first, android.text.style.ForegroundColorSpan(part.second), 0)
         }
         bar.text = text
-        bar.visibility = if (parts.isEmpty()) View.GONE else View.VISIBLE
+        bar.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
         // Warmed up: a short pop of the strip.
         if (wasCold && !cold && o?.coolantC != null) {
             bar.animate().scaleY(1.2f).setDuration(200).withEndAction { bar.animate().scaleY(1f).setDuration(200).start() }.start()
@@ -304,5 +267,37 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val BLUE = 0xFF1E88E5.toInt()
         val GREEN = 0xFF43A047.toInt()
         val DARK = 0xCC111111.toInt()
+    }
+}
+
+/** A small road sign inside the strip's text: a disc with a coloured ring and the limit. */
+private class LimitSpan(private val label: String, private val ring: Int, private val fill: Int) :
+    android.text.style.ReplacementSpan() {
+    override fun getSize(paint: android.graphics.Paint, text: CharSequence?, start: Int, end: Int, fm: android.graphics.Paint.FontMetricsInt?): Int =
+        (paint.textSize * 1.6f).toInt()
+
+    override fun draw(
+        canvas: android.graphics.Canvas, text: CharSequence?, start: Int, end: Int,
+        x: Float, top: Int, y: Int, bottom: Int, paint: android.graphics.Paint,
+    ) {
+        val d = paint.textSize * 1.5f
+        val r = d / 2
+        val cx = x + r
+        val cy = (top + bottom) / 2f
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.style = android.graphics.Paint.Style.FILL
+        p.color = fill
+        canvas.drawCircle(cx, cy, r, p)
+        p.style = android.graphics.Paint.Style.STROKE
+        p.strokeWidth = r * 0.2f
+        p.color = ring
+        canvas.drawCircle(cx, cy, r - p.strokeWidth / 2, p)
+        p.style = android.graphics.Paint.Style.FILL
+        p.color = Color.BLACK
+        p.typeface = Typeface.DEFAULT_BOLD
+        p.textAlign = android.graphics.Paint.Align.CENTER
+        p.textSize = paint.textSize * (if (label.length >= 3) 0.62f else 0.78f)
+        val fmText = p.fontMetrics
+        canvas.drawText(label, cx, cy - (fmText.ascent + fmText.descent) / 2, p)
     }
 }
