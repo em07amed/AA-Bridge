@@ -59,4 +59,29 @@ class AaServiceDiscoveryTest {
         assertEquals(0, widthMargin)
         assertEquals(0, heightMargin)
     }
+
+    @Test
+    fun `the top strip is sent as content insets in the video config's ui_config`() {
+        val response = AaProtobuf.parse(AaServiceDiscovery.build(AaServiceDiscovery.Config(topInset = 50)))
+        val videoService = response.filter { it.number == 1 }.map { AaProtobuf.parse(it.bytes!!) }
+            .first { svc -> svc.first { it.number == 1 }.varint == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO.toLong() }
+        val sink = AaProtobuf.parse(videoService.first { it.number == 3 }.bytes!!)
+        val video = AaProtobuf.parse(sink.first { it.number == 4 }.bytes!!)
+        val ui = AaProtobuf.parse(video.first { it.number == 11 }.bytes!!)
+        for (field in listOf(2, 3)) { // content_insets, stable_content_insets
+            val insets = AaProtobuf.parse(ui.first { it.number == field }.bytes!!)
+            assertEquals(50L, insets.first { it.number == 1 }.varint) // top
+            assertEquals(0L, insets.first { it.number == 2 }.varint)  // bottom
+        }
+    }
+
+    @Test
+    fun `no strip, no ui_config`() {
+        val response = AaProtobuf.parse(AaServiceDiscovery.build(AaServiceDiscovery.Config()))
+        val videoService = response.filter { it.number == 1 }.map { AaProtobuf.parse(it.bytes!!) }
+            .first { svc -> svc.first { it.number == 1 }.varint == AaServiceDiscovery.CHANNEL_MEDIA_SINK_VIDEO.toLong() }
+        val sink = AaProtobuf.parse(videoService.first { it.number == 3 }.bytes!!)
+        val video = AaProtobuf.parse(sink.first { it.number == 4 }.bytes!!)
+        assertEquals(0, video.count { it.number == 11 })
+    }
 }

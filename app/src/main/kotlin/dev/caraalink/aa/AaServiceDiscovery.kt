@@ -122,6 +122,12 @@ object AaServiceDiscovery {
         val driverPosition: Int = DRIVER_POSITION_LEFT,
         /** Declare only the required system sink, so AA plays media and guidance on the phone itself. */
         val phoneMediaAudio: Boolean = false,
+        /**
+         * Video rows at the top that AA should keep its own buttons and cards out of
+         * (UiConfig content insets): Drive Bridge's black strip sits there. The map
+         * still draws underneath. 0 = no insets sent.
+         */
+        val topInset: Int = 0,
     )
 
     /**
@@ -233,6 +239,9 @@ object AaServiceDiscovery {
             touchHeight = (resolution.height - heightMargin).coerceAtLeast(1),
             widthMargin = widthMargin, heightMargin = heightMargin,
             phoneMediaAudio = AppSettings.aaAudioRoute(context) == AppSettings.AaAudioRoute.PHONE_DIRECT,
+            topInset = if (AppSettings.roadOverlay(context)) {
+                kotlin.math.ceil((resolution.height - heightMargin) * dev.caraalink.road.TopStrip.FRACTION).toInt()
+            } else 0,
         )
     }
 
@@ -272,6 +281,20 @@ object AaServiceDiscovery {
     private const val ASPECT_EPSILON = 0.01f
 
     /**
+     * UiConfig (VideoConfiguration field 11): 1 margins, 2 content_insets,
+     * 3 stable_content_insets, 4 ui_theme; Insets: 1 top, 2 bottom, 3 left, 4 right
+     * (aasdk / Open Headunit). Content insets keep AA's buttons, search bar and
+     * turn cards out of the top rows; the map still fills them.
+     */
+    fun uiConfig(top: Int): ByteArray {
+        val insets = AaProtobuf.Writer().int(1, top).int(2, 0).int(3, 0).int(4, 0).build()
+        return AaProtobuf.Writer()
+            .message(2, insets) // content_insets
+            .message(3, insets) // stable_content_insets
+            .build()
+    }
+
+    /**
      * Serialized `ServiceDiscoveryResponse`. Deliberately minimal: a video
      * sink and an input source, which is what the CarAALink path needs. Audio
      * and sensor channels are omitted rather than guessed at — add them from
@@ -285,6 +308,7 @@ object AaServiceDiscovery {
             .int(4, config.heightMargin)             // height_margin
             .int(5, config.density)                  // density
             .int(10, CODEC_VIDEO_H264_BP)            // video_codec_type
+            .apply { if (config.topInset > 0) message(11, uiConfig(config.topInset)) } // ui_config
             .build()
 
         // openauto's VideoMediaSinkService::fillFeatures() sets available_type

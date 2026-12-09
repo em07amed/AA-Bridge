@@ -26,6 +26,11 @@ import kotlin.math.roundToInt
  * Everywhere else, touches fall through to Android Auto.
  */
 @SuppressLint("ViewConstructor")
+/** The black strip across the top of the car screen: its height as a share of the screen height. Android Auto is asked to keep its buttons out of it. */
+object TopStrip {
+    const val FRACTION = 0.07f
+}
+
 class RoadOverlay(context: Context) : FrameLayout(context) {
 
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -58,6 +63,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     private var unit = 0f
     private var columnAtTop = true
+    private var screenHeight = 0
     private var last = RoadState()
     // Redraw only when something changed: the state is republished every couple of
     // seconds, and this view tree is re-encoded to the car on every frame.
@@ -111,6 +117,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         super.onSizeChanged(w, h, oldw, oldh)
         // Everything scales with the short side of the car screen (720 px on a 1920x720 panel).
         val u = minOf(w, h) / 100f
+        screenHeight = h
         if (u <= 0f || u == unit) return
         unit = u
         post { applySizes() }
@@ -121,9 +128,11 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val gap = (u * 1.5f).toInt()
         // Hug the screen edge; just enough to clear the rounded corner of the AA view.
         val m = (u * 0.8f).toInt().coerceAtLeast(2)
-        bar.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 3.8f)
-        bar.setPadding(gap * 2, gap / 2, gap * 2, gap / 2)
-        barHeight = (u * 3.8f * 1.25f).toInt() + gap
+        // Exactly the rows Android Auto was asked to keep its buttons out of (TopStrip).
+        barHeight = (screenHeight * TopStrip.FRACTION).toInt()
+        bar.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, barHeight, Gravity.TOP)
+        bar.setTextSize(TypedValue.COMPLEX_UNIT_PX, barHeight * 0.5f)
+        bar.setPadding(gap * 2, 0, gap * 2, 0)
         // Under the strip when the signs sit at the top.
         (column.layoutParams as LayoutParams).setMargins(m, if (columnAtTop) m + barHeight else m, m, m)
         column.requestLayout()
