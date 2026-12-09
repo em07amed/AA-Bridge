@@ -23,6 +23,10 @@ data class ObdReading(
     val rpm: Double? = null,
     /** Fuel flow right now, litres per hour; null when the car gives no way to work it out. */
     val lph: Double? = null,
+    /** Check-engine light on. */
+    val mil: Boolean = false,
+    /** Stored trouble codes ("P0301"), read about once a minute. */
+    val codes: List<String> = emptyList(),
     val at: Long = 0,
 )
 
@@ -41,6 +45,11 @@ object ObdLink {
         private set
 
     @Volatile private var running = false
+    /** Set from settings; the reading thread clears the codes (Mode 04) at its next turn. */
+    @Volatile private var clearRequested = false
+    /** Result of the last clear: true done, false refused, null none yet. */
+    @Volatile var clearResult: Boolean? = null
+        private set
     /** Android Auto is on the car screen (between start and stop), so a settings change can reconnect. */
     @Volatile private var wanted = false
     @Volatile private var socket: BluetoothSocket? = null
@@ -58,6 +67,17 @@ object ObdLink {
     fun stop() {
         wanted = false
         halt()
+    }
+
+    /** Whether the adapter is talking to the car right now. */
+    val connected: Boolean get() = latest.connected
+
+    /** Asks the reading thread to clear the trouble codes; false when not connected. */
+    fun requestClear(): Boolean {
+        if (!latest.connected) return false
+        clearResult = null
+        clearRequested = true
+        return true
     }
 
     /** The driver turned OBD on or off, or picked another adapter, while driving. */
@@ -128,6 +148,8 @@ object ObdLink {
 
         val values = HashMap<Int, Double>()
         var volts: Double? = null
+        var mil = false
+        var codes = emptyList<String>()
         var cycle = 0
         var failures = 0
         while (running) {
@@ -141,6 +163,22 @@ object ObdLink {
                 answered++
             }
             if (cycle % 5 == 0) volts = Elm327.volts(io.ask("ATRV")) ?: volts
+            if (clearRequested) {
+                clearRequested = false
+                val ok = io.ask("04", 5_000).contains("44")
+                clearResult = ok
+                logger?.log("obd: clear codes ${if (ok) "done" else "refused"}")
+                cycle = 0 // read the codes again now
+            }
+            // Check-engine light and stored codes, about once a minute.
+            if (cycle % 120 == 0) {
+                val status = Dtc.milStatus(io.ask("0101"))
+                if (status != null) {
+                    mil = status.first
+                    codes = if (status.second > 0 || mil) Dtc.parse(io.ask("03", 3_000)) else emptyList()
+                    saveCodes(ctx, codes)
+                }
+            }
             // Ignition off: the adapter still answers but the ECU doesn't.
             failures = if (answered == 0) failures + 1 else 0
             if (failures >= 10) throw IOException("ECU not answering")
@@ -150,12 +188,28 @@ object ObdLink {
                 volts = volts,
                 rpm = values[Elm327.RPM],
                 lph = FuelCalc.litresPerHour(fuel, values, AppSettings.obdDisplacement(ctx), 0.80),
+                mil = mil,
+                codes = codes,
                 at = System.currentTimeMillis(),
             )
             cycle++
             val rest = 500 - (System.currentTimeMillis() - started)
             if (rest > 0) Thread.sleep(rest)
         }
+    }
+
+    /** The last codes read, for the settings screen when the car is off. */
+    private fun saveCodes(ctx: Context, codes: List<String>) {
+        ctx.getSharedPreferences("road_alerts", Context.MODE_PRIVATE).edit()
+            .putString("obd_codes", codes.joinToString(","))
+            .putLong("obd_codes_at", System.currentTimeMillis())
+            .apply()
+    }
+
+    fun savedCodes(ctx: Context): Pair<List<String>, Long> {
+        val p = ctx.getSharedPreferences("road_alerts", Context.MODE_PRIVATE)
+        val codes = p.getString("obd_codes", "").orEmpty().split(',').filter { it.isNotBlank() }
+        return codes to p.getLong("obd_codes_at", 0)
     }
 
     @SuppressLint("MissingPermission")

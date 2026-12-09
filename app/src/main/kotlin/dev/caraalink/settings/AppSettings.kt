@@ -227,6 +227,33 @@ object AppSettings {
     fun obdDevice(context: Context): String? =
         prefs(context).getString("obd_device", null)
 
+    /** Pounds per litre of the driver's fuel (95-octane is 24 EGP since October 2026). */
+    fun fuelPrice(context: Context): Double =
+        prefs(context).getString("fuel_price", null)?.toDoubleOrNull()?.takeIf { it > 0 } ?: 24.0
+
+    /** Odometer the driver entered, km. */
+    fun serviceOdometer(context: Context): Double? =
+        prefs(context).getString("service_odometer", null)?.toDoubleOrNull()?.takeIf { it >= 0 }
+
+    /** Odometer at the last oil change, km. */
+    fun serviceLastOilKm(context: Context): Double? =
+        prefs(context).getString("service_last_oil", null)?.toDoubleOrNull()?.takeIf { it >= 0 }
+
+    fun serviceOilIntervalKm(context: Context): Double =
+        prefs(context).getString("service_oil_interval", null)?.toDoubleOrNull()?.takeIf { it >= 500 } ?: 5000.0
+
+    fun setServiceLastOilKm(context: Context, km: Double) {
+        prefs(context).edit().putString("service_last_oil", km.toLong().toString()).apply()
+    }
+
+    /** Next prayer and its time next to the temperature and city. */
+    fun prayerOnScreen(context: Context): Boolean =
+        prefs(context).getBoolean("prayer_on_screen", true)
+
+    /** "10 minutes to Asr" said before each prayer. */
+    fun prayerReminder(context: Context): Boolean =
+        prefs(context).getBoolean("prayer_reminder", true)
+
     /** Engine size in litres, for fuel use on cars without a MAF sensor (Proton Saga 1.3 by default). */
     fun obdDisplacement(context: Context): Double =
         prefs(context).getString("obd_displacement", null)?.toDoubleOrNull()?.takeIf { it in 0.5..8.0 } ?: 1.332

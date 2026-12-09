@@ -29,6 +29,65 @@ class SettingsActivity : AppCompatActivity() {
                 requireContext().checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
 
+        private fun ago(t: Long): String = android.text.format.DateUtils.getRelativeTimeSpanString(t).toString()
+
+        private fun km(v: Double): String = String.format(java.util.Locale.US, "%,d", v.toLong())
+
+        /** Stored trouble codes and when they were read. */
+        private fun refreshCodes() {
+            val pref = findPreference<Preference>("obd_codes") ?: return
+            val (codes, at) = dev.caraalink.obd.ObdLink.savedCodes(requireContext())
+            pref.summary = when {
+                at == 0L -> getString(dev.caraalink.R.string.obd_codes_never)
+                codes.isEmpty() -> getString(dev.caraalink.R.string.obd_codes_none, ago(at))
+                else -> getString(dev.caraalink.R.string.obd_codes_found, codes.joinToString(", "), ago(at))
+            }
+        }
+
+        private fun showCodes() {
+            val ctx = requireContext()
+            val (codes, _) = dev.caraalink.obd.ObdLink.savedCodes(ctx)
+            val text = if (codes.isEmpty()) getString(dev.caraalink.R.string.obd_codes_never).takeIf {
+                dev.caraalink.obd.ObdLink.savedCodes(ctx).second == 0L
+            } ?: getString(dev.caraalink.R.string.obd_codes_none, ago(dev.caraalink.obd.ObdLink.savedCodes(ctx).second))
+            else codes.joinToString("\n\n") { "$it\n" + dev.caraalink.obd.Dtc.meaning(it) }
+            val b = androidx.appcompat.app.AlertDialog.Builder(ctx)
+                .setTitle(dev.caraalink.R.string.obd_codes_title)
+                .setMessage(text)
+                .setNegativeButton(android.R.string.cancel, null)
+            if (codes.isNotEmpty()) b.setPositiveButton(dev.caraalink.R.string.obd_codes_clear) { _, _ -> confirmClear() }
+            b.show()
+        }
+
+        private fun confirmClear() {
+            val ctx = requireContext()
+            androidx.appcompat.app.AlertDialog.Builder(ctx)
+                .setMessage(dev.caraalink.R.string.obd_codes_clear_confirm)
+                .setPositiveButton(dev.caraalink.R.string.obd_codes_clear) { _, _ ->
+                    val sent = dev.caraalink.obd.ObdLink.requestClear()
+                    android.widget.Toast.makeText(
+                        ctx,
+                        if (sent) dev.caraalink.R.string.obd_codes_cleared else dev.caraalink.R.string.obd_codes_not_connected,
+                        android.widget.Toast.LENGTH_LONG,
+                    ).show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        /** Odometer and the next oil change, on the "I changed the oil" row. */
+        private fun refreshService() {
+            val pref = findPreference<Preference>("service_oil_done") ?: return
+            val ctx = requireContext()
+            val odo = dev.caraalink.road.OilChange.odometerKm(ctx)
+            val left = dev.caraalink.road.OilChange.remaining(ctx)
+            pref.summary = when {
+                odo == null || left == null -> getString(dev.caraalink.R.string.service_status_unset)
+                left < 0 -> getString(dev.caraalink.R.string.service_status_overdue, km(odo), km(-left))
+                else -> getString(dev.caraalink.R.string.service_status, km(odo), km(left))
+            }
+        }
+
         /** The paired Bluetooth devices to pick the ELM327 adapter from. */
         @android.annotation.SuppressLint("MissingPermission")
         private fun fillObdDevices() {
@@ -61,6 +120,8 @@ class SettingsActivity : AppCompatActivity() {
             if (key == "obd_enabled" || key == "obd_device" || key == "obd_displacement") {
                 dev.caraalink.obd.ObdLink.settingsChanged(requireContext())
             }
+            if (key == "service_odometer") dev.caraalink.road.OilChange.odometerSet(requireContext())
+            if (key?.startsWith("service_") == true) refreshService()
             if (key in videoSettingKeys) {
                 updateDpiSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
@@ -90,6 +151,31 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
             fillObdDevices()
+            refreshCodes()
+            refreshService()
+            findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
+            findPreference<Preference>("trips_history")?.setOnPreferenceClickListener {
+                startActivity(android.content.Intent(requireContext(), dev.caraalink.road.TripsActivity::class.java))
+                true
+            }
+            findPreference<Preference>("service_oil_done")?.setOnPreferenceClickListener {
+                val ctx = requireContext()
+                val odo = dev.caraalink.road.OilChange.odometerKm(ctx)
+                if (odo == null) {
+                    android.widget.Toast.makeText(ctx, dev.caraalink.R.string.service_status_unset, android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    AppSettings.setServiceLastOilKm(ctx, odo)
+                    findPreference<androidx.preference.EditTextPreference>("service_last_oil")?.text = odo.toLong().toString()
+                    android.widget.Toast.makeText(ctx, getString(dev.caraalink.R.string.service_oil_done_toast, km(odo)), android.widget.Toast.LENGTH_LONG).show()
+                }
+                refreshService()
+                true
+            }
+            for (key in listOf("fuel_price", "service_odometer", "service_last_oil", "service_oil_interval", "obd_displacement")) {
+                findPreference<androidx.preference.EditTextPreference>(key)?.setOnBindEditTextListener {
+                    it.inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+                }
+            }
             findPreference<Preference>("obd_enabled")?.setOnPreferenceChangeListener { _, on ->
                 if (on == true && !bluetoothAllowed()) askBluetooth.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
                 true

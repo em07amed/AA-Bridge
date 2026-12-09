@@ -71,6 +71,8 @@ data class RoadState(
     /** Average fuel use of this drive, L/100 km. */
     val fuelL100: Double? = null,
     val engineHot: Boolean = false,
+    /** Next prayer and its time, "العصر 2:45". */
+    val prayer: String? = null,
     val lowVolts: Boolean = false,
     val muted: Boolean = false,
     /** Short confirmation shown for a few seconds ("Camera saved here"). */
@@ -169,6 +171,11 @@ object RoadAlerts {
     private var tripCard: String? = null
     private var fuelAt = 0L
     private var hotSaid = false
+    private var codesSaid: List<String> = emptyList()
+    private var prayerText: String? = null
+    private var prayerAt = 0L
+    private var prayerSaidFor = 0L
+    private var prayerComputedAt = 0L
     private var lowVoltsSince = 0L
     private var lowVoltsSaid = false
     private var speeding = false
@@ -496,7 +503,9 @@ object RoadAlerts {
         if (trip == null && kmh > 8) {
             trip = Trip(now)
             tripCard = null
+            oilReminder(now)
         }
+        checkPrayer(at, now)
         if (kmh >= 2) trip?.add(at, kmh, now)
         val obd = ObdLink.latest
         val lph = obd.lph
@@ -509,6 +518,12 @@ object RoadAlerts {
 
     /** Engine too hot (105 °C and up), or the battery not charging (under 12 V with the engine running for 20 s). */
     private fun checkEngine(obd: ObdReading, now: Long) {
+        // Check-engine light: say the first new code and what it means, once per set of codes.
+        if (obd.codes.isNotEmpty() && obd.codes != codesSaid) {
+            val fresh = obd.codes.firstOrNull { it !in codesSaid } ?: obd.codes.first()
+            codesSaid = obd.codes
+            say(vs(R.string.obd_say_code, fresh.toList().joinToString(" "), dev.caraalink.obd.Dtc.meaning(fresh)))
+        } else if (obd.connected && obd.codes.isEmpty()) codesSaid = emptyList()
         val c = obd.coolantC
         if (c != null && c >= 105 && !hotSaid) {
             hotSaid = true
@@ -528,6 +543,51 @@ object RoadAlerts {
         }
     }
 
+    /** Once a day, when a drive starts: the oil change is due within 500 km, or overdue. */
+    private fun oilReminder(now: Long) {
+        val ctx = app ?: return
+        val left = OilChange.remaining(ctx) ?: return
+        if (left > 500) return
+        val p = ctx.getSharedPreferences("road_alerts", Context.MODE_PRIVATE)
+        val today = now / 86_400_000L
+        if (p.getLong("oil_said_day", -1) == today) return
+        p.edit().putLong("oil_said_day", today).apply()
+        if (left <= 0) say(vs(R.string.service_say_oil_overdue, (-left).roundToInt()))
+        else say(vs(R.string.service_say_oil_soon, ((left / 50).roundToInt() * 50).coerceAtLeast(50)))
+    }
+
+    /** The next prayer for the chip (worked out once a minute), and "10 minutes to Asr" before it. */
+    private fun checkPrayer(at: LatLon, now: Long) {
+        val ctx = app ?: return
+        if (!AppSettings.prayerOnScreen(ctx) && !AppSettings.prayerReminder(ctx)) {
+            prayerText = null
+            return
+        }
+        if (now - prayerComputedAt > 60_000 || now >= prayerAt) {
+            prayerComputedAt = now
+            val (p, t) = PrayerTimes.next(at.lat, at.lon, now, java.util.TimeZone.getDefault())
+            prayerAt = t
+            val clock = java.text.SimpleDateFormat("h:mm", Locale.US).format(java.util.Date(t))
+            prayerText = ctx.getString(PRAYER_NAMES.getValue(p)) + " " + clock
+            prayerName = p
+        }
+        if (AppSettings.prayerReminder(ctx) && prayerSaidFor != prayerAt && prayerAt - now in 0..10 * 60_000L) {
+            prayerSaidFor = prayerAt
+            val mins = ((prayerAt - now) / 60_000.0).roundToInt().coerceAtLeast(1)
+            say(vs(R.string.prayer_say_soon, mins, vs(PRAYER_NAMES.getValue(prayerName))))
+        }
+    }
+
+    private var prayerName = PrayerTimes.Prayer.FAJR
+
+    private val PRAYER_NAMES = mapOf(
+        PrayerTimes.Prayer.FAJR to R.string.prayer_fajr,
+        PrayerTimes.Prayer.DHUHR to R.string.prayer_dhuhr,
+        PrayerTimes.Prayer.ASR to R.string.prayer_asr,
+        PrayerTimes.Prayer.MAGHRIB to R.string.prayer_maghrib,
+        PrayerTimes.Prayer.ISHA to R.string.prayer_isha,
+    )
+
     /** Saves where the car stopped and shows / notifies the summary. Also runs when the car is switched off. */
     private fun finishTrip() {
         val t = trip ?: return
@@ -535,11 +595,17 @@ object RoadAlerts {
         val ctx = app ?: return
         val at = last
         if (at != null) TripNotifier.saveParking(ctx, at, System.currentTimeMillis())
+        OilChange.addDriven(ctx, t.meters)
+        val cost = TripStats.cost(t.litres, AppSettings.fuelPrice(ctx))
+        if (t.worthSummary) runCatching {
+            TripLog.add(ctx, TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost))
+        }.onFailure { logger?.log("trip log failed: $it") }
         logger?.log("trip done: ${t.meters.roundToInt()} m, ${t.minutes} min, max ${t.maxKmh.roundToInt()}, over ${t.overCount}")
         if (!t.worthSummary || !AppSettings.roadTripSummary(ctx)) return
         val text = ctx.getString(
             R.string.road_trip_summary, Trip.km(t.meters), Trip.duration(t.minutes), t.maxKmh.roundToInt(), t.overCount,
-        ) + (t.litresPer100?.let { ctx.getString(R.string.road_trip_fuel, String.format(Locale.US, "%.1f", it)) } ?: "")
+        ) + (t.litresPer100?.let { ctx.getString(R.string.road_trip_fuel, String.format(Locale.US, "%.1f", it)) } ?: "") +
+            (if (t.litres > 0) ctx.getString(R.string.road_trip_cost, cost.roundToInt()) else "")
         tripCard = text
         runCatching { TripNotifier.notify(ctx, text, at) }.onFailure { logger?.log("trip notification failed: $it") }
         publish()
@@ -1034,6 +1100,7 @@ object RoadAlerts {
             obd = ObdLink.latest.takeIf { it.connected },
             fuelL100 = trip?.litresPer100,
             engineHot = (ObdLink.latest.coolantC ?: 0.0) >= 105,
+            prayer = prayerText.takeIf { AppSettings.prayerOnScreen(ctx) },
             lowVolts = lowVoltsSince != 0L && System.currentTimeMillis() - lowVoltsSince >= 20_000,
             muted = muted,
             note = note?.takeIf { System.currentTimeMillis() < noteUntil },

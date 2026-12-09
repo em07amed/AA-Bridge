@@ -147,6 +147,16 @@
             android:summary="@string/road_trip_summary_summary"
             android:defaultValue="true" />
         <SwitchPreferenceCompat
+            android:key="prayer_on_screen"
+            android:title="@string/prayer_on_screen_title"
+            android:summary="@string/prayer_on_screen_summary"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="prayer_reminder"
+            android:title="@string/prayer_reminder_title"
+            android:summary="@string/prayer_reminder_summary"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
             android:key="road_parked_video"
             android:title="@string/road_parked_video_title"
             android:summary="@string/road_parked_video_summary"
@@ -213,6 +223,36 @@
             android:title="@string/obd_displacement_title"
             android:summary="@string/obd_displacement_summary"
             android:defaultValue="1.332" />
+        <Preference
+            android:key="obd_codes"
+            android:dependency="obd_enabled"
+            android:title="@string/obd_codes_title" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/service_category">
+        <Preference
+            android:key="trips_history"
+            android:title="@string/trips_title"
+            android:summary="@string/trips_summary" />
+        <EditTextPreference
+            android:key="fuel_price"
+            android:title="@string/fuel_price_title"
+            android:summary="@string/fuel_price_summary"
+            android:defaultValue="24" />
+        <EditTextPreference
+            android:key="service_odometer"
+            android:title="@string/service_odometer_title"
+            android:summary="@string/service_odometer_summary" />
+        <EditTextPreference
+            android:key="service_last_oil"
+            android:title="@string/service_last_oil_title" />
+        <EditTextPreference
+            android:key="service_oil_interval"
+            android:title="@string/service_oil_interval_title"
+            android:defaultValue="5000" />
+        <Preference
+            android:key="service_oil_done"
+            android:title="@string/service_oil_done_title" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Updates">

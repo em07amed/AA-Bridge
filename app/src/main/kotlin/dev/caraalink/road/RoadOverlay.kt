@@ -216,13 +216,17 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         bump.visibility = if (b != null) View.VISIBLE else View.GONE
         if (b != null) bump.text = context.getString(R.string.road_bump_banner, (b + 5) / 10 * 10)
 
-        val placeText = listOfNotNull(s.tempC?.let { "$it°" }, s.city).joinToString("  ")
+        val placeText = listOfNotNull(
+            listOfNotNull(s.tempC?.let { "$it°" }, s.city).joinToString("  ").takeIf { it.isNotEmpty() },
+            s.prayer?.let { "🕌 $it" },
+        ).joinToString("  •  ")
         place.visibility = if (placeText.isNotEmpty()) View.VISIBLE else View.GONE
         place.text = placeText
 
         // Engine readings from the OBD adapter, red when something needs attention.
         val o = s.obd
         val engineText = if (o == null) "" else listOfNotNull(
+            o.codes.firstOrNull()?.let { "⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "" },
             o.coolantC?.let { "🌡 ${it.roundToInt()}°" },
             o.volts?.let { "🔋 " + String.format(Locale.US, "%.1f", it) + "V" },
             s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) },
@@ -230,7 +234,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         ).joinToString("  ")
         engine.visibility = if (engineText.isNotEmpty()) View.VISIBLE else View.GONE
         engine.text = engineText
-        engine.background = rounded(if (s.engineHot || s.lowVolts) RED else DARK)
+        engine.background = rounded(if (s.engineHot || s.lowVolts || (o?.codes?.isNotEmpty() == true)) RED else DARK)
 
         // YouTube pictures only while parked: the chip appears after 30 s standing still. When the car
         // moves the picture goes and the sound carries on; the chip then stops it.
