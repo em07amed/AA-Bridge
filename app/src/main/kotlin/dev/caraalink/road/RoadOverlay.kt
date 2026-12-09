@@ -154,10 +154,12 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         bump.background = rounded(DARK)
 
         place.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
-        place.setPadding(gap * 2, gap, gap * 2, gap)
+        place.setPadding(gap, gap / 3, gap, gap / 3)
         place.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = gap }
-        place.background = rounded(DARK)
+        // Plain text like the engine readings under it, with the same shadow.
+        place.background = null
+        place.setShadowLayer(u * 0.8f, 0f, 0f, Color.BLACK)
 
         youtube.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         youtube.setPadding(gap * 2, gap, gap * 2, gap)
