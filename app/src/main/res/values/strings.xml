@@ -239,4 +239,10 @@
     <string name="prayer_on_screen_summary">The next prayer next to the temperature and city, worked out from where you are (Egyptian General Authority of Survey method).</string>
     <string name="prayer_reminder_title">Prayer reminder</string>
     <string name="prayer_reminder_summary">\"10 minutes to Asr\", while driving.</string>
+    <string name="obd_problem_no_device">OBD: pick the adapter in settings</string>
+    <string name="obd_problem_connecting">OBD: connecting…</string>
+    <string name="obd_problem_permission">OBD: allow Bluetooth in settings</string>
+    <string name="obd_problem_bt_off">OBD: Bluetooth is off</string>
+    <string name="obd_problem_no_adapter">OBD: adapter not answering (Saga OBD open?)</string>
+    <string name="obd_problem_no_ecu">OBD: the car isn\'t answering</string>
 </resources>

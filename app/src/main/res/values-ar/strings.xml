@@ -219,4 +219,10 @@
     <string name="prayer_on_screen_summary">الصلاة الجاية جنب الحرارة والمدينة، محسوبة من مكانك (طريقة الهيئة المصرية العامة للمساحة).</string>
     <string name="prayer_reminder_title">تنبيه الصلاة</string>
     <string name="prayer_reminder_summary">\"فاضل 10 دقايق على أذان العصر\" وانت سايق.</string>
+    <string name="obd_problem_no_device">OBD: اختار الجهاز من الإعدادات</string>
+    <string name="obd_problem_connecting">OBD: بيتوصل…</string>
+    <string name="obd_problem_permission">OBD: اسمح بالبلوتوث من الإعدادات</string>
+    <string name="obd_problem_bt_off">OBD: البلوتوث مقفول</string>
+    <string name="obd_problem_no_adapter">OBD: الجهاز مش بيرد (Saga OBD مفتوح؟)</string>
+    <string name="obd_problem_no_ecu">OBD: العربية مش بترد</string>
 </resources>

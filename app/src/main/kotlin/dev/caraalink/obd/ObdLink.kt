@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import dev.caraalink.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
 import java.io.IOException
@@ -42,6 +43,10 @@ object ObdLink {
     private const val RETRY_MS = 10_000L
 
     @Volatile var latest = ObdReading()
+        private set
+
+    /** Why there are no readings yet, as a string resource; null when connected or OBD is off. */
+    @Volatile var problem: Int? = null
         private set
 
     @Volatile private var running = false
@@ -90,6 +95,11 @@ object ObdLink {
 
     private fun launch(ctx: Context) {
         val address = AppSettings.obdDevice(ctx)
+        problem = when {
+            !AppSettings.obdEnabled(ctx) -> null
+            address.isNullOrBlank() -> R.string.obd_problem_no_device
+            else -> R.string.obd_problem_connecting
+        }
         if (running || !AppSettings.obdEnabled(ctx) || address.isNullOrBlank()) return
         running = true
         thread = Thread({ loop(ctx, address) }, "obd").apply { isDaemon = true; start() }
@@ -101,16 +111,24 @@ object ObdLink {
         thread?.interrupt()
         thread = null
         latest = ObdReading()
+        problem = null
     }
 
     private fun loop(ctx: Context, address: String) {
         while (running) {
             try {
+                problem = R.string.obd_problem_connecting
                 session(ctx, address)
             } catch (_: InterruptedException) {
                 break
             } catch (e: Exception) {
                 logger?.log("obd: ${e.javaClass.simpleName}: ${e.message}")
+                problem = when {
+                    e.message == "no Bluetooth permission" -> R.string.obd_problem_permission
+                    e.message == "Bluetooth is off" -> R.string.obd_problem_bt_off
+                    e.message == "ECU not answering" -> R.string.obd_problem_no_ecu
+                    else -> R.string.obd_problem_no_adapter
+                }
             }
             closeSocket()
             latest = ObdReading()
@@ -182,6 +200,7 @@ object ObdLink {
             // Ignition off: the adapter still answers but the ECU doesn't.
             failures = if (answered == 0) failures + 1 else 0
             if (failures >= 10) throw IOException("ECU not answering")
+            problem = null
             latest = ObdReading(
                 connected = true,
                 coolantC = values[Elm327.COOLANT],

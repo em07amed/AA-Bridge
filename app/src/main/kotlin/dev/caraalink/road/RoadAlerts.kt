@@ -68,6 +68,8 @@ data class RoadState(
     val parked: Boolean = false,
     /** Engine readings from the OBD adapter, when one is connected. */
     val obd: ObdReading? = null,
+    /** Why OBD readings are missing (string resource), when OBD is on but not connected. */
+    val obdProblem: Int? = null,
     /** Average fuel use of this drive, L/100 km. */
     val fuelL100: Double? = null,
     val engineHot: Boolean = false,
@@ -1098,6 +1100,7 @@ object RoadAlerts {
             trip = tripCard.takeIf { parked == true },
             parked = parked == true,
             obd = ObdLink.latest.takeIf { it.connected },
+            obdProblem = ObdLink.problem,
             fuelL100 = trip?.litresPer100,
             engineHot = (ObdLink.latest.coolantC ?: 0.0) >= 105,
             prayer = prayerText.takeIf { AppSettings.prayerOnScreen(ctx) },

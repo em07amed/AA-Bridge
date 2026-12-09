@@ -232,8 +232,10 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
             s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) },
             o.rpm?.let { "⚙ ${it.roundToInt()}" },
         ).joinToString("  ")
-        engine.visibility = if (engineText.isNotEmpty()) View.VISIBLE else View.GONE
-        engine.text = engineText
+        // OBD on but no readings: say why, so it isn't silently missing.
+        val shown = engineText.ifEmpty { s.obdProblem?.let { "🔧 " + context.getString(it) }.orEmpty() }
+        engine.visibility = if (shown.isNotEmpty()) View.VISIBLE else View.GONE
+        engine.text = shown
         engine.background = rounded(if (s.engineHot || s.lowVolts || (o?.codes?.isNotEmpty() == true)) RED else DARK)
 
         // YouTube pictures only while parked: the chip appears after 30 s standing still. When the car
