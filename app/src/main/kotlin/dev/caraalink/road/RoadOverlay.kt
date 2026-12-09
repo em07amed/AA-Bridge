@@ -71,7 +71,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val engineVertical = if (vertical == Gravity.TOP) Gravity.BOTTOM else Gravity.TOP
         addView(engine, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, engineVertical or horizontal))
 
-        youtube.setOnClickListener { openVideo() }
+        youtube.setOnClickListener { onYoutubeChip() }
         row.setOnClickListener { RoadAlerts.toggleMute() }
         row.setOnLongClickListener { RoadAlerts.addCameraHere(); true }
         // Tap the sign and say the limit (for roads with none, or a wrong one), "رادار" or "مطب".
@@ -151,8 +151,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         youtube.setPadding(gap * 2, gap, gap * 2, gap)
         youtube.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = gap }
-        youtube.background = rounded(RED)
-        youtube.text = context.getString(R.string.road_youtube_chip)
 
         engine.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
         engine.setPadding(gap * 2, gap, gap * 2, gap)
@@ -234,10 +232,13 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         engine.text = engineText
         engine.background = rounded(if (s.engineHot || s.lowVolts) RED else DARK)
 
-        // YouTube only while parked: the chip appears after 30 s standing still, and the player closes as soon as the car moves.
-        val canWatch = s.parked && AppSettings.roadParkedVideo(context)
-        if (!canWatch && video != null) closeVideo()
-        youtube.visibility = if (canWatch && video == null) View.VISIBLE else View.GONE
+        // YouTube pictures only while parked: the chip appears after 30 s standing still. When the car
+        // moves the picture goes and the sound carries on; the chip then stops it.
+        val allowed = AppSettings.roadParkedVideo(context)
+        val v = video
+        if (!allowed && v != null) closeVideo()
+        else if (v != null && !s.parked) v.hide()
+        updateYoutubeChip()
 
         // A note after an action wins; otherwise the summary of the drive while parked.
         val noteText = s.note ?: s.trip
@@ -263,7 +264,29 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         video = v
         // Under the chips, over Android Auto.
         addView(v, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        youtube.visibility = View.GONE
+        updateYoutubeChip()
+    }
+
+    /** ▶ to open or bring back the picture while parked; ■ to stop the sound while driving. */
+    private fun updateYoutubeChip() {
+        val v = video
+        val parked = last.parked && AppSettings.roadParkedVideo(context)
+        when {
+            v == null && parked -> youtube.text = context.getString(R.string.road_youtube_chip)
+            v != null && v.hidden && parked -> youtube.text = context.getString(R.string.road_youtube_chip)
+            v != null && v.hidden -> youtube.text = context.getString(R.string.road_youtube_stop)
+        }
+        youtube.visibility = if ((v == null && parked) || (v != null && v.hidden)) View.VISIBLE else View.GONE
+        youtube.background = rounded(if (v != null && v.hidden && !parked) DARK else RED)
+    }
+
+    private fun onYoutubeChip() {
+        val v = video
+        when {
+            v == null -> openVideo()
+            v.hidden && last.parked -> { v.show(); updateYoutubeChip() }
+            else -> closeVideo()
+        }
     }
 
     private fun closeVideo() {
@@ -271,7 +294,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         video = null
         removeView(v)
         v.destroy()
-        youtube.visibility = if (last.parked && AppSettings.roadParkedVideo(context)) View.VISIBLE else View.GONE
+        updateYoutubeChip()
     }
 
     private var nightAt = 0L

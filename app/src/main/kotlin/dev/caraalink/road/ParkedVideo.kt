@@ -17,8 +17,8 @@ import android.widget.TextView
 
 /**
  * YouTube on the car screen, over Android Auto, only while parked: the
- * overlay opens it from a chip when the car has stood still, and closes it the
- * moment the car moves. It is a plain mobile-site WebView in the view tree that
+ * overlay opens it from a chip when the car has stood still. When the car
+ * moves the picture goes away and only the sound carries on ([hidden]). It is a plain mobile-site WebView in the view tree that
  * is encoded to the car, so the car's touches reach it like any other view.
  * Sound plays from the phone, the same way as Android Auto's.
  */
@@ -26,6 +26,11 @@ import android.widget.TextView
 class ParkedVideo(context: Context, unit: Float, private val onClose: () -> Unit) : FrameLayout(context) {
 
     private val web = WebView(context)
+    private val buttons = LinearLayout(context)
+
+    /** Sound only, picture gone (driving): Android Auto is back on the screen. */
+    var hidden = false
+        private set
     private var fullscreen: View? = null
     private var fullscreenDone: WebChromeClient.CustomViewCallback? = null
 
@@ -56,7 +61,7 @@ class ParkedVideo(context: Context, unit: Float, private val onClose: () -> Unit
         addView(web, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
         val gap = (unit * 1.5f).toInt()
-        val buttons = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        buttons.orientation = LinearLayout.HORIZONTAL
         buttons.addView(button("✕", unit, gap) { onClose() })
         buttons.addView(button("‹", unit, gap) { back() }, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -65,6 +70,30 @@ class ParkedVideo(context: Context, unit: Float, private val onClose: () -> Unit
             .apply { setMargins(gap, gap, gap, gap) })
 
         web.loadUrl("https://m.youtube.com")
+    }
+
+    /**
+     * The car moved: no picture. The page stays "visible" to itself (a 1-pixel,
+     * transparent view) so YouTube doesn't pause, and takes no touches.
+     */
+    fun hide() {
+        if (hidden) return
+        hidden = true
+        leaveFullscreen()
+        buttons.visibility = View.GONE
+        alpha = 0f
+        layoutParams = (layoutParams as LayoutParams).apply { width = 1; height = 1 }
+        setBackgroundColor(Color.TRANSPARENT)
+    }
+
+    /** Parked again: the picture comes back where it was. */
+    fun show() {
+        if (!hidden) return
+        hidden = false
+        buttons.visibility = View.VISIBLE
+        alpha = 1f
+        layoutParams = (layoutParams as LayoutParams).apply { width = LayoutParams.MATCH_PARENT; height = LayoutParams.MATCH_PARENT }
+        setBackgroundColor(Color.BLACK)
     }
 
     private fun back() {

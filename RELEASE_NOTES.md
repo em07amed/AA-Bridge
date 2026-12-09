@@ -17,7 +17,9 @@
 
 **▶️ يوتيوب وانت راكن**
 - بعد 30 ثانية والعربية واقفة، بيظهر زرار "▶ يوتيوب" على شاشة العربية. دوس عليه وهيفتح يوتيوب على الشاشة كلها، وتقدر تدوس وتختار وتشغّل من شاشة العربية.
-- أول ما العربية تتحرك، يوتيوب بيقفل لوحده.
+- أول ما العربية تتحرك، الصورة بتختفي وAndroid Auto بيرجع، والصوت بيكمّل.
+- وانت ماشي بيظهر شريط "🎵 يوتيوب"، ولو دوست عليه الصوت بيقف.
+- لما تقف تاني، دوس على "▶ يوتيوب" والفيديو يرجع من نفس المكان.
 - تحت على الشمال فيه زرار ✕ يقفله، وزرار ‹ يرجعك للي قبله.
 - الصوت بيطلع من الموبايل، زي صوت Android Auto.
 - تقدر تقفل الميزة دي من الإعدادات: "يوتيوب وانت راكن".
@@ -30,5 +32,5 @@
 ## What's new
 
 - **Engine readings over OBD:** connect an ELM327 Bluetooth adapter to see engine temperature, battery volts, trip fuel use (L/100 km) and RPM in a chip at the bottom edge of the screen. Spoken warnings when the engine runs hot (105 °C) or the battery is under 12 V with the engine running. Trip fuel use is added to the trip summary. Pair the adapter, pick it under "Engine readings" in settings, and close Saga OBD first.
-- **YouTube while parked:** after 30 s standing still a YouTube button shows on the car screen; it opens the mobile site full screen and closes by itself as soon as the car moves. Sound plays from the phone.
+- **YouTube while parked:** after 30 s standing still a YouTube button shows on the car screen; it opens the mobile site full screen. When the car moves the picture goes and the sound carries on (tap the chip to stop it); parked again, the picture comes back where it was. Sound plays from the phone.
 - **Removed the lower-limit-ahead warning.**

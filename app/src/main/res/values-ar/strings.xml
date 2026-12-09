@@ -177,5 +177,6 @@
     <string name="road_trip_fuel"> • ⛽ %1$s ل/100 كم</string>
     <string name="road_youtube_chip">▶ يوتيوب</string>
     <string name="road_parked_video_title">يوتيوب وانت راكن</string>
-    <string name="road_parked_video_summary">بعد 30 ثانية والعربية واقفة، بيظهر زرار يوتيوب على شاشة العربية. بيقفل لوحده أول ما العربية تتحرك. الصوت بيطلع من الموبايل.</string>
+    <string name="road_parked_video_summary">بعد 30 ثانية والعربية واقفة، بيظهر زرار يوتيوب على شاشة العربية. أول ما العربية تتحرك الصورة بتختفي والصوت بيكمّل، ودوس على شريط يوتيوب عشان توقفه. الصوت بيطلع من الموبايل.</string>
+    <string name="road_youtube_stop">🎵 يوتيوب • دوس عشان توقفه</string>
 </resources>
