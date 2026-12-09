@@ -159,7 +159,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
             .apply { bottomMargin = gap }
         // Plain text like the engine readings under it, with the same shadow.
         place.background = null
-        place.setShadowLayer(u * 0.8f, 0f, 0f, Color.BLACK)
 
         youtube.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         youtube.setPadding(gap * 2, gap, gap * 2, gap)
@@ -171,7 +170,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
             v.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
             v.setPadding(gap, gap / 3, gap, gap / 3)
             v.background = null
-            v.setShadowLayer(u * 0.8f, 0f, 0f, Color.BLACK)
         }
         engineRow.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = gap / 2; bottomMargin = gap }
@@ -241,16 +239,17 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         ).joinToString("  •  ")
         place.visibility = if (placeText.isNotEmpty()) View.VISIBLE else View.GONE
         place.text = placeText
+        plain(place, ink())
 
         // Engine readings from the OBD adapter, red when something needs attention.
         val o = s.obd
         renderTemp(o?.coolantC, s.engineHot)
-        line(code, o?.codes?.firstOrNull()?.let { "⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "" }, WARN)
-        line(volts, o?.volts?.let { "🔋 " + String.format(Locale.US, "%.1f", it) + "V" }, if (s.lowVolts) WARN else Color.WHITE)
-        line(fuel, s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) }, Color.WHITE)
-        line(rpm, o?.rpm?.let { "⚙ ${it.roundToInt()}" }, Color.WHITE)
+        line(code, o?.codes?.firstOrNull()?.let { "⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "" }, warn())
+        line(volts, o?.volts?.let { "🔋 " + String.format(Locale.US, "%.1f", it) + "V" }, if (s.lowVolts) warn() else ink())
+        line(fuel, s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) }, ink())
+        line(rpm, o?.rpm?.let { "⚙ ${it.roundToInt()}" }, ink())
         // OBD on but no readings: say why, so it isn't silently missing.
-        line(engine, if (o == null) s.obdProblem?.let { "🔧 " + context.getString(it) } else null, Color.WHITE)
+        line(engine, if (o == null) s.obdProblem?.let { "🔧 " + context.getString(it) } else null, ink())
         engineRow.visibility = if (engineLines.any { it.visibility == View.VISIBLE }) View.VISIBLE else View.GONE
 
         // YouTube pictures only while parked: the chip appears after 30 s standing still. When the car
@@ -320,10 +319,24 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     private var warming = false
 
+    /**
+     * Plain text over the map: dark with a white halo on the light day map, white with a
+     * dark halo on the night map, so it reads on either.
+     */
+    private fun ink() = if (isNight()) Color.WHITE else INK_DAY
+    private fun halo() = if (isNight()) Color.BLACK else Color.WHITE
+    private fun warn() = if (isNight()) WARN else WARN_DAY
+    private fun cold() = if (isNight()) COLD_BLUE else COLD_BLUE_DAY
+
+    private fun plain(v: TextView, color: Int) {
+        v.setTextColor(color)
+        v.setShadowLayer(unit * 1.2f, 0f, 0f, halo())
+    }
+
     private fun line(v: TextView, text: String?, color: Int) {
         v.visibility = if (text != null) View.VISIBLE else View.GONE
         v.text = text ?: ""
-        v.setTextColor(color)
+        plain(v, color)
     }
 
     /**
@@ -338,7 +351,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         }
         val t = c.roundToInt()
         val cold = t < WARM
-        line(temp, if (cold) "❄ $t° → $WARM°" else "🌡 $t°", if (hot) WARN else if (cold) COLD_BLUE else Color.WHITE)
+        line(temp, if (cold) "❄ $t° → $WARM°" else "🌡 $t°", if (hot) warn() else if (cold) cold() else ink())
         setWarming(cold && !hot)
     }
 
@@ -381,6 +394,9 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         /** Warnings in the plain-text readings (red that reads on the map). */
         val WARN = 0xFFFF5252.toInt()
         val COLD_BLUE = 0xFF64B5F6.toInt()
+        val INK_DAY = 0xFF1A1A1A.toInt()
+        val WARN_DAY = 0xFFC62828.toInt()
+        val COLD_BLUE_DAY = 0xFF1565C0.toInt()
         val RED = 0xFFE53935.toInt()
         val GREY = 0xFF9E9E9E.toInt()
         val ORANGE = 0xFFFB8C00.toInt()
