@@ -245,4 +245,6 @@
     <string name="obd_problem_bt_off">OBD: Bluetooth is off</string>
     <string name="obd_problem_no_adapter">OBD: adapter not answering (Saga OBD open?)</string>
     <string name="obd_problem_no_ecu">OBD: the car isn\'t answering</string>
+    <string name="obd_say_cold">The engine is cold, %1$d degrees. Drive off gently and keep the revs under 2500 until it reaches 80.</string>
+    <string name="obd_say_warm">The engine is warm. Drive normally.</string>
 </resources>

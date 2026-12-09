@@ -174,6 +174,9 @@ object RoadAlerts {
     private var fuelAt = 0L
     private var hotSaid = false
     private var codesSaid: List<String> = emptyList()
+    /** Cold start: told to drive gently, then told once it is warm. */
+    private var coldSaid = false
+    private var warmSaid = false
     private var prayerText: String? = null
     private var prayerAt = 0L
     private var prayerSaidFor = 0L
@@ -527,6 +530,13 @@ object RoadAlerts {
             say(vs(R.string.obd_say_code, fresh.toList().joinToString(" "), dev.caraalink.obd.Dtc.meaning(fresh)))
         } else if (obd.connected && obd.codes.isEmpty()) codesSaid = emptyList()
         val c = obd.coolantC
+        if (c != null && c < 50 && !coldSaid) {
+            coldSaid = true
+            say(vs(R.string.obd_say_cold, c.roundToInt()))
+        } else if (c != null && c >= 80 && coldSaid && !warmSaid) {
+            warmSaid = true
+            say(vs(R.string.obd_say_warm))
+        }
         if (c != null && c >= 105 && !hotSaid) {
             hotSaid = true
             say(vs(R.string.obd_say_hot, c.roundToInt()))

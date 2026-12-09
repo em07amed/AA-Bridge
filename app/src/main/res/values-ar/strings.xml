@@ -225,4 +225,6 @@
     <string name="obd_problem_bt_off">OBD: البلوتوث مقفول</string>
     <string name="obd_problem_no_adapter">OBD: الجهاز مش بيرد (Saga OBD مفتوح؟)</string>
     <string name="obd_problem_no_ecu">OBD: العربية مش بترد</string>
+    <string name="obd_say_cold">المكنة باردة، %1$d درجة. اتحرك بهدوء ومتعلّيش اللفات عن 2500 لحد ما توصل 80.</string>
+    <string name="obd_say_warm">المكنة سخنت. تقدر تسوق عادي.</string>
 </resources>
