@@ -582,7 +582,11 @@ object RoadAlerts {
             val (p, t) = PrayerTimes.next(at.lat, at.lon, now, java.util.TimeZone.getDefault())
             prayerAt = t
             val clock = java.text.SimpleDateFormat("h:mm", Locale.US).format(java.util.Date(t))
-            prayerText = ctx.getString(PRAYER_NAMES.getValue(p)) + " " + clock
+            // Prayer names always in Arabic on the strip, whatever the phone's language.
+            val arabic = ctx.createConfigurationContext(
+                android.content.res.Configuration(ctx.resources.configuration).apply { setLocale(Locale("ar")) },
+            )
+            prayerText = arabic.getString(PRAYER_NAMES.getValue(p)) + " " + clock
             prayerName = p
         }
         if (AppSettings.prayerReminder(ctx) && prayerSaidFor != prayerAt && prayerAt - now in 0..10 * 60_000L) {
