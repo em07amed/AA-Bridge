@@ -46,6 +46,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         typeface = Typeface.DEFAULT
         includeFontPadding = false
         maxLines = 1
+        textDirection = View.TEXT_DIRECTION_RTL
         ellipsize = android.text.TextUtils.TruncateAt.END
         setBackgroundColor(Color.BLACK)
     }
@@ -184,16 +185,15 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * The strip: "14°  المنصورة  •  🕌 العصر 2:35  •  🌡 84°  •  🔋 13.1V  •  ⛽ 5.7  •  ⚙ 738".
-     * A cold engine shows "❄ 45° → 80°" in blue; warnings are red.
+     * The strip, right to left: limit sign • "☀️ 13° صافي" • city • "🕌 العصر 2:35" • "🌡 84°" •
+     * "🔋 13.1V" • "⛽ 5.7". A cold engine shows "❄ 45° → 80°" in blue; warnings are red.
      */
     private fun renderBar(s: RoadState) {
         val parts = ArrayList<Pair<String, Int>>()
-        listOfNotNull(
-            listOfNotNull(s.weather?.substringBefore(' '), s.tempC?.let { "$it°" }, s.weather?.substringAfter(' ', "")?.takeIf { it.isNotEmpty() })
-                .joinToString(" ").takeIf { it.isNotEmpty() },
-            s.city,
-        ).joinToString("  ").takeIf { it.isNotEmpty() }?.let { parts += it to Color.WHITE }
+        listOfNotNull(s.weather?.substringBefore(' '), s.tempC?.let { "$it°" }, s.weather?.substringAfter(' ', "")?.takeIf { it.isNotEmpty() })
+            .joinToString(" ").takeIf { it.isNotEmpty() }?.let { parts += it to Color.WHITE }
+        s.city?.let { parts += it to Color.WHITE }
+        // The next prayer right after the city.
         s.prayer?.let { parts += "🕌 $it" to Color.WHITE }
         val o = s.obd
         o?.codes?.firstOrNull()?.let { parts += ("⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "") to WARN }
@@ -208,7 +208,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         }
         o?.volts?.let { parts += ("🔋 " + String.format(Locale.US, "%.1f", it) + "V") to (if (s.lowVolts) WARN else Color.WHITE) }
         s.fuelL100?.let { parts += ("⛽ " + String.format(Locale.US, "%.1f", it)) to Color.WHITE }
-        o?.rpm?.let { parts += "⚙ ${it.roundToInt()}" to Color.WHITE }
         // OBD on but no readings: say why, so it isn't silently missing.
         if (o == null) s.obdProblem?.let { parts += ("🔧 " + context.getString(it)) to Color.WHITE }
 
@@ -224,12 +223,15 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
                 else -> GREEN
             }
             val label = limit?.toString() ?: "?"
-            text.append(label, LimitSpan(label, ring, if (isNight()) NIGHT_SIGN else Color.WHITE), 0)
+            text.append(ISOLATE).append(label, LimitSpan(label, ring, if (isNight()) NIGHT_SIGN else Color.WHITE), 0)
             if (s.muted) text.append(" 🔇")
+            text.append(POP)
         }
+        // Each part is a bidi isolate, so Arabic and Latin inside one part (city, "Fajr 5:06")
+        // can't swap places with its neighbours: the parts always read right to left in this order.
         for ((k, part) in parts.withIndex()) {
             if (k > 0 || text.isNotEmpty()) text.append("   •   ", android.text.style.ForegroundColorSpan(SEPARATOR), 0)
-            text.append(part.first, android.text.style.ForegroundColorSpan(part.second), 0)
+            text.append(ISOLATE).append(part.first, android.text.style.ForegroundColorSpan(part.second), 0).append(POP)
         }
         bar.text = text
         bar.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
@@ -261,6 +263,9 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val WARN = 0xFFFF5252.toInt()
         val COLD_BLUE = 0xFF64B5F6.toInt()
         val SEPARATOR = 0xFF777777.toInt()
+        /** First-strong isolate / pop directional isolate. */
+        const val ISOLATE = "\u2068"
+        const val POP = "\u2069"
         val RED = 0xFFE53935.toInt()
         val GREY = 0xFF9E9E9E.toInt()
         val ORANGE = 0xFFFB8C00.toInt()
