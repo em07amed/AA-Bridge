@@ -7,6 +7,8 @@
 - ترتيب الشريط اتظبط من اليمين: علامة الحد، الطقس، المدينة، الصلاة، الحرارة، الفولت، البنزين. ومبقاش بيتلخبط لما يكون فيه كلام عربي وإنجليزي مع بعض.
 - عدد لفات المكنة اتشال.
 - اسم الصلاة بقى بالعربي دايماً، حتى لو لغة الموبايل إنجليزي.
+- التاريخ الهجري بقى جنب ميعاد الصلاة، مثلاً "29 جمادى الآخرة".
+- حرارة المكنة بقت رقم بس من غير "❄ … → 80°"، عشان توفّر مساحة. تنبيه الصوت وهي باردة لسه شغال.
 
 ---
 
@@ -15,3 +17,5 @@
 - **Limit sign and weather in the top strip:** the limit sign moved into the strip (green / orange / red ring, grey "?" when unknown). Tap the strip to say a limit, "radar" or "bump"; long-press to mute. The sky (clear, cloudy, rain, fog...) shows next to the temperature.
 - **Fixed strip order** (limit, weather, city, prayer, engine temperature, volts, fuel), no longer scrambled by mixed Arabic and Latin text. RPM removed.
 - **Prayer names always in Arabic** on the strip.
+- **Hijri date** after the prayer time.
+- **Engine temperature as a plain number** (no cold-engine "→ 80°" part) to save space.

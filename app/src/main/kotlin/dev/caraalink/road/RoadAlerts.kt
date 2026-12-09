@@ -77,6 +77,8 @@ data class RoadState(
     val engineHot: Boolean = false,
     /** Next prayer and its time, "العصر 2:45". */
     val prayer: String? = null,
+    /** Today's Hijri date, "19 جمادى الآخرة". */
+    val hijri: String? = null,
     val lowVolts: Boolean = false,
     val muted: Boolean = false,
     /** Short confirmation shown for a few seconds ("Camera saved here"). */
@@ -1140,6 +1142,7 @@ object RoadAlerts {
             fuelL100 = trip?.litresPer100,
             engineHot = (ObdLink.latest.coolantC ?: 0.0) >= 105,
             prayer = prayerText.takeIf { AppSettings.prayerOnScreen(ctx) },
+            hijri = Hijri.today(System.currentTimeMillis()).takeIf { AppSettings.prayerOnScreen(ctx) },
             lowVolts = lowVoltsSince != 0L && System.currentTimeMillis() - lowVoltsSince >= 20_000,
             muted = muted,
             note = note?.takeIf { System.currentTimeMillis() < noteUntil },

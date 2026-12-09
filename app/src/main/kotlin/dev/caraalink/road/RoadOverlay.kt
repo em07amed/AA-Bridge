@@ -51,7 +51,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         setBackgroundColor(Color.BLACK)
     }
     private var barHeight = 0
-    private var wasCold = false
 
     private var unit = 0f
     private var columnAtTop = true
@@ -186,7 +185,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     /**
      * The strip, right to left: limit sign • "☀️ 13° صافي" • city • "🕌 العصر 2:35" • "🌡 84°" •
-     * "🔋 13.1V" • "⛽ 5.7". A cold engine shows "❄ 45° → 80°" in blue; warnings are red.
+     * "🔋 13.1V" • "⛽ 5.7". Warnings are red.
      */
     private fun renderBar(s: RoadState) {
         val parts = ArrayList<Pair<String, Int>>()
@@ -195,17 +194,10 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         s.city?.let { parts += it to Color.WHITE }
         // The next prayer right after the city.
         s.prayer?.let { parts += "🕌 $it" to Color.WHITE }
+        s.hijri?.let { parts += it to Color.WHITE }
         val o = s.obd
         o?.codes?.firstOrNull()?.let { parts += ("⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "") to WARN }
-        var cold = false
-        o?.coolantC?.roundToInt()?.let { t ->
-            cold = t < WARM
-            parts += (if (cold) "❄ $t° → $WARM°" else "🌡 $t°") to when {
-                s.engineHot -> WARN
-                cold -> COLD_BLUE
-                else -> Color.WHITE
-            }
-        }
+        o?.coolantC?.roundToInt()?.let { t -> parts += "🌡 $t°" to (if (s.engineHot) WARN else Color.WHITE) }
         o?.volts?.let { parts += ("🔋 " + String.format(Locale.US, "%.1f", it) + "V") to (if (s.lowVolts) WARN else Color.WHITE) }
         s.fuelL100?.let { parts += ("⛽ " + String.format(Locale.US, "%.1f", it)) to Color.WHITE }
         // OBD on but no readings: say why, so it isn't silently missing.
@@ -235,11 +227,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         }
         bar.text = text
         bar.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
-        // Warmed up: a short pop of the strip.
-        if (wasCold && !cold && o?.coolantC != null) {
-            bar.animate().scaleY(1.2f).setDuration(200).withEndAction { bar.animate().scaleY(1f).setDuration(200).start() }.start()
-        }
-        wasCold = cold
     }
 
     private var nightAt = 0L
@@ -257,11 +244,8 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     private companion object {
         val NIGHT_SIGN = 0xFFC8C8C8.toInt()
-        /** Normal running temperature: the warm-up bar is full here. */
-        const val WARM = 80
         /** Warnings in the plain-text readings (red that reads on the map). */
         val WARN = 0xFFFF5252.toInt()
-        val COLD_BLUE = 0xFF64B5F6.toInt()
         val SEPARATOR = 0xFF777777.toInt()
         /** First-strong isolate / pop directional isolate. */
         const val ISOLATE = "\u2068"
