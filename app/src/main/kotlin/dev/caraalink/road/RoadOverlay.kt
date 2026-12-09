@@ -41,6 +41,8 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     private val speed = label()
     private val note = label()
     private val engine = label()
+    private val youtube = label()
+    private var video: ParkedVideo? = null
     /** "24°  المنصورة" -- outside temperature and city. */
     private val place = label()
 
@@ -63,11 +65,13 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         column.addView(bump)
         column.addView(row)
         column.addView(note)
+        column.addView(youtube)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, vertical or horizontal))
         // Engine readings on their own, at the bottom edge on the same side (the top when the rest sits at the bottom).
         val engineVertical = if (vertical == Gravity.TOP) Gravity.BOTTOM else Gravity.TOP
         addView(engine, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, engineVertical or horizontal))
 
+        youtube.setOnClickListener { openVideo() }
         row.setOnClickListener { RoadAlerts.toggleMute() }
         row.setOnLongClickListener { RoadAlerts.addCameraHere(); true }
         // Tap the sign and say the limit (for roads with none, or a wrong one), "رادار" or "مطب".
@@ -141,6 +145,13 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         place.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = gap }
         place.background = rounded(DARK)
+
+        youtube.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
+        youtube.setPadding(gap * 2, gap, gap * 2, gap)
+        youtube.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = gap }
+        youtube.background = rounded(RED)
+        youtube.text = context.getString(R.string.road_youtube_chip)
 
         engine.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
         engine.setPadding(gap * 2, gap, gap * 2, gap)
@@ -222,6 +233,11 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         engine.text = engineText
         engine.background = rounded(if (s.engineHot || s.lowVolts) RED else DARK)
 
+        // YouTube only while parked: the chip appears after 30 s standing still, and the player closes as soon as the car moves.
+        val canWatch = s.parked && AppSettings.roadParkedVideo(context)
+        if (!canWatch && video != null) closeVideo()
+        youtube.visibility = if (canWatch && video == null) View.VISIBLE else View.GONE
+
         // A note after an action wins; otherwise the summary of the drive while parked.
         val noteText = s.note ?: s.trip
         note.visibility = if (noteText != null) View.VISIBLE else View.GONE
@@ -235,9 +251,31 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         column.visibility =
             if (row.visibility == View.VISIBLE || radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE ||
                 note.visibility == View.VISIBLE ||
-                place.visibility == View.VISIBLE
+                place.visibility == View.VISIBLE || youtube.visibility == View.VISIBLE
             ) View.VISIBLE
             else View.GONE
+    }
+
+    private fun openVideo() {
+        if (video != null || !last.parked) return
+        val v = ParkedVideo(context, unit) { closeVideo() }
+        video = v
+        // Under the chips, over Android Auto.
+        addView(v, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        youtube.visibility = View.GONE
+    }
+
+    private fun closeVideo() {
+        val v = video ?: return
+        video = null
+        removeView(v)
+        v.destroy()
+        youtube.visibility = if (last.parked && AppSettings.roadParkedVideo(context)) View.VISIBLE else View.GONE
+    }
+
+    override fun onDetachedFromWindow() {
+        closeVideo()
+        super.onDetachedFromWindow()
     }
 
     private var nightAt = 0L

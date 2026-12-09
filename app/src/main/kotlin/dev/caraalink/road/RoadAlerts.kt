@@ -64,6 +64,8 @@ data class RoadState(
     val bumpM: Int? = null,
     /** Summary of the drive just finished, shown while parked. */
     val trip: String? = null,
+    /** Stood still for 30 s (the same state Android Auto is told). */
+    val parked: Boolean = false,
     /** Engine readings from the OBD adapter, when one is connected. */
     val obd: ObdReading? = null,
     /** Average fuel use of this drive, L/100 km. */
@@ -1028,6 +1030,7 @@ object RoadAlerts {
             cameraLimit = cam?.camera?.limit ?: cam?.let { limit },
             bumpM = nextBump?.meters?.roundToInt(),
             trip = tripCard.takeIf { parked == true },
+            parked = parked == true,
             obd = ObdLink.latest.takeIf { it.connected },
             fuelL100 = trip?.litresPer100,
             engineHot = (ObdLink.latest.coolantC ?: 0.0) >= 105,
