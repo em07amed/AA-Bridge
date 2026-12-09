@@ -215,10 +215,6 @@ object AppSettings {
     fun roadTripSummary(context: Context): Boolean =
         prefs(context).getBoolean("road_trip_summary", true)
 
-    /** A YouTube chip on the car screen while parked; the player closes when the car moves. */
-    fun roadParkedVideo(context: Context): Boolean =
-        prefs(context).getBoolean("road_parked_video", true)
-
     /** Engine readings from an ELM327 Bluetooth adapter, off until the driver picks one. */
     fun obdEnabled(context: Context): Boolean =
         prefs(context).getBoolean("obd_enabled", false)

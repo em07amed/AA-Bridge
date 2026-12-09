@@ -195,10 +195,6 @@
     <string name="obd_say_hot">Engine temperature is high: %1$d degrees.</string>
     <string name="obd_say_low_volts">Battery voltage is low: %1$s volts. The alternator may not be charging.</string>
     <string name="road_trip_fuel"> • ⛽ %1$s L/100 km</string>
-    <string name="road_youtube_chip">▶ YouTube</string>
-    <string name="road_parked_video_title">YouTube while parked</string>
-    <string name="road_parked_video_summary">After 30 seconds standing still, a YouTube button shows on the car screen. When the car moves the picture goes away and the sound carries on; tap the YouTube chip to stop it. Sound plays from the phone.</string>
-    <string name="road_youtube_stop">🎵 YouTube • tap to stop</string>
     <string name="obd_say_code">Check engine light. Code %1$s: %2$s.</string>
     <string name="service_say_oil_overdue">The oil change is %1$d kilometres overdue.</string>
     <string name="service_say_oil_soon">%1$d kilometres to the oil change.</string>

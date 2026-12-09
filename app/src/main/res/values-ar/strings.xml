@@ -175,10 +175,6 @@
     <string name="obd_say_hot">حرارة المكنة عالية: %1$d درجة.</string>
     <string name="obd_say_low_volts">فولت البطارية واطي: %1$s فولت. الدينامو ممكن ميكونش بيشحن.</string>
     <string name="road_trip_fuel"> • ⛽ %1$s ل/100 كم</string>
-    <string name="road_youtube_chip">▶ يوتيوب</string>
-    <string name="road_parked_video_title">يوتيوب وانت راكن</string>
-    <string name="road_parked_video_summary">بعد 30 ثانية والعربية واقفة، بيظهر زرار يوتيوب على شاشة العربية. أول ما العربية تتحرك الصورة بتختفي والصوت بيكمّل، ودوس على شريط يوتيوب عشان توقفه. الصوت بيطلع من الموبايل.</string>
-    <string name="road_youtube_stop">🎵 يوتيوب • دوس عشان توقفه</string>
     <string name="obd_say_code">لمبة المكنة نورت. الكود %1$s: %2$s.</string>
     <string name="service_say_oil_overdue">ميعاد تغيير الزيت عدّى بـ %1$d كيلو.</string>
     <string name="service_say_oil_soon">فاضل %1$d كيلو على تغيير الزيت.</string>
