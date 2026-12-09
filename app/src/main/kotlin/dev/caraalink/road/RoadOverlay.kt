@@ -40,14 +40,18 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     private val sign = label().apply { setTextColor(Color.BLACK) }
     private val speed = label()
     private val note = label()
-    private val engine = label()
-    /** Engine temperature on its own: while the engine warms up it fills like a bar towards [WARM] °C and pulses. */
+    /** Engine readings, one per line under the temperature/city chip, as plain text (no chip). */
     private val temp = label()
-    private val engineRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-    private var warmBar: android.graphics.drawable.ClipDrawable? = null
-    private var warmLevel = 0
-    private var levelAnim: android.animation.ValueAnimator? = null
+    private val code = label()
+    private val volts = label()
+    private val fuel = label()
+    private val rpm = label()
+    /** Why OBD readings are missing, in the same column. */
+    private val engine = label()
+    private val engineLines = listOf(temp, code, volts, fuel, rpm, engine)
+    private val engineRow = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var pulse: android.animation.ObjectAnimator? = null
+    private var wasCold = false
     private val youtube = label()
     private var video: ParkedVideo? = null
     /** "24°  المنصورة" -- outside temperature and city. */
@@ -68,8 +72,8 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         row.addView(sign)
         row.addView(speed)
         column.addView(place)
-        engineRow.addView(temp)
-        engineRow.addView(engine)
+        engineRow.gravity = horizontal
+        for (v in engineLines) engineRow.addView(v)
         column.addView(engineRow)
         column.addView(radar)
         column.addView(bump)
@@ -106,7 +110,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         RoadAlerts.removeListener(listener)
         closeVideo()
         pulse?.cancel()
-        levelAnim?.cancel()
         super.onDetachedFromWindow()
     }
 
@@ -161,19 +164,15 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         youtube.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = gap }
 
-        for (v in listOf(temp, engine)) {
+        // Plain text over the map: a dark shadow keeps it readable on light and dark maps alike.
+        for (v in engineLines) {
             v.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
-            v.setPadding(gap * 2, gap, gap * 2, gap)
+            v.setPadding(gap, gap / 3, gap, gap / 3)
+            v.background = null
+            v.setShadowLayer(u * 0.8f, 0f, 0f, Color.BLACK)
         }
-        engine.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            .apply { leftMargin = gap }
         engineRow.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            .apply { topMargin = gap; bottomMargin = gap }
-        // Warm-up bar: a blue fill over the dark chip, clipped to how warm the engine is.
-        val bar = android.graphics.drawable.ClipDrawable(rounded(BLUE), Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL)
-        bar.level = warmLevel
-        warmBar = bar
-        warmDrawable = android.graphics.drawable.LayerDrawable(arrayOf(rounded(DARK), bar))
+            .apply { topMargin = gap / 2; bottomMargin = gap }
 
         note.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         note.setPadding(gap * 2, gap, gap * 2, gap)
@@ -244,18 +243,13 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         // Engine readings from the OBD adapter, red when something needs attention.
         val o = s.obd
         renderTemp(o?.coolantC, s.engineHot)
-        val engineText = if (o == null) "" else listOfNotNull(
-            o.codes.firstOrNull()?.let { "⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "" },
-            o.volts?.let { "🔋 " + String.format(Locale.US, "%.1f", it) + "V" },
-            s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) },
-            o.rpm?.let { "⚙ ${it.roundToInt()}" },
-        ).joinToString("  ")
+        line(code, o?.codes?.firstOrNull()?.let { "⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "" }, WARN)
+        line(volts, o?.volts?.let { "🔋 " + String.format(Locale.US, "%.1f", it) + "V" }, if (s.lowVolts) WARN else Color.WHITE)
+        line(fuel, s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) }, Color.WHITE)
+        line(rpm, o?.rpm?.let { "⚙ ${it.roundToInt()}" }, Color.WHITE)
         // OBD on but no readings: say why, so it isn't silently missing.
-        val shown = engineText.ifEmpty { s.obdProblem?.let { "🔧 " + context.getString(it) }.orEmpty() }
-        engine.visibility = if (shown.isNotEmpty()) View.VISIBLE else View.GONE
-        engine.text = shown
-        engine.background = rounded(if (s.lowVolts || (o?.codes?.isNotEmpty() == true)) RED else DARK)
-        engineRow.visibility = if (engine.visibility == View.VISIBLE || temp.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        line(engine, if (o == null) s.obdProblem?.let { "🔧 " + context.getString(it) } else null, Color.WHITE)
+        engineRow.visibility = if (engineLines.any { it.visibility == View.VISIBLE }) View.VISIBLE else View.GONE
 
         // YouTube pictures only while parked: the chip appears after 30 s standing still. When the car
         // moves the picture goes and the sound carries on; the chip then stops it.
@@ -322,11 +316,16 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         updateYoutubeChip()
     }
 
-    private var warmDrawable: android.graphics.drawable.Drawable? = null
     private var warming = false
 
+    private fun line(v: TextView, text: String?, color: Int) {
+        v.visibility = if (text != null) View.VISIBLE else View.GONE
+        v.text = text ?: ""
+        v.setTextColor(color)
+    }
+
     /**
-     * Below [WARM] °C: "❄ 45° → 80°" on a blue bar that fills as the engine warms, pulsing gently.
+     * Below [WARM] °C: "❄ 45° → 80°" in light blue, pulsing gently while the engine warms.
      * At [WARM] and over: a plain "🌡 84°"; red when too hot.
      */
     private fun renderTemp(c: Double?, hot: Boolean) {
@@ -335,30 +334,10 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
             setWarming(false)
             return
         }
-        temp.visibility = View.VISIBLE
         val t = c.roundToInt()
         val cold = t < WARM
-        temp.text = if (cold) "❄ $t° → $WARM°" else "🌡 $t°"
-        when {
-            hot -> temp.background = rounded(RED)
-            cold -> {
-                temp.background = warmDrawable
-                val target = (((t - COLD).toFloat() / (WARM - COLD)).coerceIn(0.05f, 1f) * 10_000).toInt()
-                animateLevel(target)
-            }
-            else -> temp.background = rounded(DARK)
-        }
+        line(temp, if (cold) "❄ $t° → $WARM°" else "🌡 $t°", if (hot) WARN else if (cold) COLD_BLUE else Color.WHITE)
         setWarming(cold && !hot)
-    }
-
-    private fun animateLevel(target: Int) {
-        if (target == warmLevel) return
-        levelAnim?.cancel()
-        levelAnim = android.animation.ValueAnimator.ofInt(warmLevel, target).apply {
-            duration = 900
-            addUpdateListener { warmLevel = it.animatedValue as Int; warmBar?.level = warmLevel }
-            start()
-        }
     }
 
     private fun setWarming(on: Boolean) {
@@ -371,14 +350,13 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
             repeatMode = android.animation.ValueAnimator.REVERSE
             repeatCount = android.animation.ValueAnimator.INFINITE
             start()
-        } else if (warmLevel > 0) {
-            // Warmed up: a short pop as the bar turns into the normal chip.
-            temp.animate().scaleX(1.15f).scaleY(1.15f).setDuration(200).withEndAction {
+        } else if (wasCold) {
+            // Warmed up: a short pop as the blue reading turns white.
+            temp.animate().scaleX(1.2f).scaleY(1.2f).setDuration(200).withEndAction {
                 temp.animate().scaleX(1f).scaleY(1f).setDuration(200).start()
             }.start()
-            warmLevel = 0
-            warmBar?.level = 0
         }
+        wasCold = on
     }
 
     private var nightAt = 0L
@@ -398,8 +376,9 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val NIGHT_SIGN = 0xFFC8C8C8.toInt()
         /** Normal running temperature: the warm-up bar is full here. */
         const val WARM = 80
-        /** The bar starts from here (a cold morning). */
-        const val COLD = 20
+        /** Warnings in the plain-text readings (red that reads on the map). */
+        val WARN = 0xFFFF5252.toInt()
+        val COLD_BLUE = 0xFF64B5F6.toInt()
         val RED = 0xFFE53935.toInt()
         val GREY = 0xFF9E9E9E.toInt()
         val ORANGE = 0xFFFB8C00.toInt()
