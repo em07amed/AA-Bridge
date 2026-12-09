@@ -13,6 +13,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.caraalink.R
 import dev.caraalink.settings.AppSettings
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Drawn over Android Auto on the car screen: a limit sign (green ring, orange
@@ -38,6 +40,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     private val sign = label().apply { setTextColor(Color.BLACK) }
     private val speed = label()
     private val note = label()
+    private val engine = label()
     /** "24°  المنصورة" -- outside temperature and city. */
     private val place = label()
 
@@ -59,6 +62,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         column.addView(radar)
         column.addView(bump)
         column.addView(row)
+        column.addView(engine)
         column.addView(note)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, vertical or horizontal))
 
@@ -136,6 +140,11 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
             .apply { bottomMargin = gap }
         place.background = rounded(DARK)
 
+        engine.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
+        engine.setPadding(gap * 2, gap, gap * 2, gap)
+        engine.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = gap }
+
         note.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         note.setPadding(gap * 2, gap, gap * 2, gap)
         note.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -199,6 +208,18 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         place.visibility = if (placeText.isNotEmpty()) View.VISIBLE else View.GONE
         place.text = placeText
 
+        // Engine readings from the OBD adapter, red when something needs attention.
+        val o = s.obd
+        val engineText = if (o == null) "" else listOfNotNull(
+            o.coolantC?.let { "🌡 ${it.roundToInt()}°" },
+            o.volts?.let { "🔋 " + String.format(Locale.US, "%.1f", it) + "V" },
+            s.fuelL100?.let { "⛽ " + String.format(Locale.US, "%.1f", it) },
+            o.rpm?.let { "⚙ ${it.roundToInt()}" },
+        ).joinToString("  ")
+        engine.visibility = if (engineText.isNotEmpty()) View.VISIBLE else View.GONE
+        engine.text = engineText
+        engine.background = rounded(if (s.engineHot || s.lowVolts) RED else DARK)
+
         // A note after an action wins; otherwise the summary of the drive while parked.
         val noteText = s.note ?: s.trip
         note.visibility = if (noteText != null) View.VISIBLE else View.GONE
@@ -210,6 +231,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
         column.visibility =
             if (row.visibility == View.VISIBLE || radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE ||
+                engine.visibility == View.VISIBLE ||
                 note.visibility == View.VISIBLE ||
                 place.visibility == View.VISIBLE
             ) View.VISIBLE

@@ -192,6 +192,24 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/obd_category">
+        <SwitchPreferenceCompat
+            android:key="obd_enabled"
+            android:title="@string/obd_enabled_title"
+            android:summary="@string/obd_enabled_summary"
+            android:defaultValue="false" />
+        <ListPreference
+            android:key="obd_device"
+            android:dependency="obd_enabled"
+            android:title="@string/obd_device_title" />
+        <EditTextPreference
+            android:key="obd_displacement"
+            android:dependency="obd_enabled"
+            android:title="@string/obd_displacement_title"
+            android:summary="@string/obd_displacement_summary"
+            android:defaultValue="1.332" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="Updates">
         <SwitchPreferenceCompat
             android:key="update_auto_check"

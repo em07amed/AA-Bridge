@@ -1,11 +1,26 @@
 ## الجديد في النسخة دي
 
+**🔧 قراءات المكنة من الـ OBD**
+- Drive Bridge بقى يتوصل بجهاز ELM327 بلوتوث، ويعرض تحت علامة الحد:
+  - 🌡 حرارة المكنة
+  - 🔋 فولت البطارية
+  - ⛽ متوسط استهلاك البنزين في المشوار (لتر/100 كم)
+  - ⚙ عدد اللفات
+- لو المكنة سخنت (105° أو أكتر) بيقولك بالصوت، والشريط بيقلب أحمر.
+- لو الفولت نزل عن 12 والمكنة دايرة لمدة 20 ثانية، بيقولك إن الدينامو ممكن ميكونش بيشحن.
+- استهلاك البنزين بيظهر كمان في ملخص المشوار.
+- **التشغيل:**
+  1. اعمل pair للجهاز من إعدادات البلوتوث في الموبايل.
+  2. من إعدادات Drive Bridge افتح "قراءات المكنة" واختار الجهاز.
+  3. اقفل Saga OBD الأول، لأن الجهاز بيتكلم مع أبلكيشن واحد بس.
+- سرعة تنبيه الحد لسه من الـ GPS.
+
 **🔕 شلنا التنبيه قبل الحد الأقل**
 - رسالة "الحد هيبقى 60 بعد 300 متر" مش هتظهر تاني.
-- تنبيه السرعة والرادارات والمطبات شغالين زي ما هما.
 
 ---
 
 ## What's new
 
-- **Removed the lower-limit-ahead warning.** Speed, camera and bump alerts are unchanged.
+- **Engine readings over OBD:** connect an ELM327 Bluetooth adapter to see engine temperature, battery volts, trip fuel use (L/100 km) and RPM under the limit sign. Spoken warnings when the engine runs hot (105 °C) or the battery is under 12 V with the engine running. Trip fuel use is added to the trip summary. Pair the adapter, pick it under "Engine readings" in settings, and close Saga OBD first.
+- **Removed the lower-limit-ahead warning.**

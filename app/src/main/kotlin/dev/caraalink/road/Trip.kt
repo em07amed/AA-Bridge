@@ -32,6 +32,18 @@ class Trip(val startedAt: Long) {
         if (kmh > maxKmh) maxKmh = kmh
     }
 
+    /** Fuel burned, from the OBD adapter's fuel flow; 0 without one. */
+    var litres = 0.0
+        private set
+
+    /** [lph] litres per hour for [secs] seconds. Gaps longer than 10 s (adapter dropped) are not guessed. */
+    fun addFuel(lph: Double, secs: Double) {
+        if (secs in 0.0..10.0 && lph in 0.0..60.0) litres += lph * secs / 3600
+    }
+
+    /** Average litres per 100 km, once there is enough distance and fuel to mean something. */
+    val litresPer100: Double? get() = if (meters >= 1_000 && litres > 0) litres / (meters / 1000) * 100 else null
+
     fun overLimit() { overCount++ }
 
     fun camera() { cameras++ }

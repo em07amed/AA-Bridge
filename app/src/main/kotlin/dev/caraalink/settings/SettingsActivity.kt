@@ -20,6 +20,34 @@ class SettingsActivity : AppCompatActivity() {
 
     class RootPreferenceFragment : PreferenceFragmentCompat() {
 
+        private val askBluetooth = registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { fillObdDevices() }
+
+        private fun bluetoothAllowed(): Boolean =
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+                requireContext().checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        /** The paired Bluetooth devices to pick the ELM327 adapter from. */
+        @android.annotation.SuppressLint("MissingPermission")
+        private fun fillObdDevices() {
+            val pref = findPreference<androidx.preference.ListPreference>("obd_device") ?: return
+            if (!bluetoothAllowed()) {
+                pref.entries = emptyArray()
+                pref.entryValues = emptyArray()
+                pref.summary = getString(dev.caraalink.R.string.obd_device_no_permission)
+                return
+            }
+            val devices = runCatching {
+                requireContext().getSystemService(android.bluetooth.BluetoothManager::class.java)
+                    ?.adapter?.bondedDevices?.toList().orEmpty()
+            }.getOrDefault(emptyList()).sortedBy { it.name ?: it.address }
+            pref.entries = devices.map { (it.name ?: it.address) as CharSequence }.toTypedArray()
+            pref.entryValues = devices.map { it.address as CharSequence }.toTypedArray()
+            pref.summary = pref.entry ?: getString(dev.caraalink.R.string.obd_device_none)
+        }
+
         // AA has no mid-session resolution/DPI renegotiation (confirmed --
         // see claude/roadmap.md): the only way a changed setting here takes
         // effect on an already-running AA session is a full reconnect,
@@ -30,6 +58,9 @@ class SettingsActivity : AppCompatActivity() {
             "aa_auto_crop", "video_downscale_720p",
         )
         private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "obd_enabled" || key == "obd_device" || key == "obd_displacement") {
+                dev.caraalink.obd.ObdLink.settingsChanged(requireContext())
+            }
             if (key in videoSettingKeys) {
                 updateDpiSummary()
                 val reconnect = dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged
@@ -56,6 +87,16 @@ class SettingsActivity : AppCompatActivity() {
 
             findPreference<Preference>("developer_tools")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), dev.caraalink.diagnostics.DeveloperToolsActivity::class.java))
+                true
+            }
+            fillObdDevices()
+            findPreference<Preference>("obd_enabled")?.setOnPreferenceChangeListener { _, on ->
+                if (on == true && !bluetoothAllowed()) askBluetooth.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+                true
+            }
+            findPreference<androidx.preference.ListPreference>("obd_device")?.setOnPreferenceChangeListener { pref, value ->
+                val list = pref as androidx.preference.ListPreference
+                list.summary = list.entries.getOrNull(list.findIndexOfValue(value as String)) ?: getString(dev.caraalink.R.string.obd_device_none)
                 true
             }
             findPreference<Preference>("road_parking")?.let { pref ->

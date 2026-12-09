@@ -18,6 +18,8 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import dev.caraalink.obd.ObdLink
+import dev.caraalink.obd.ObdReading
 import dev.caraalink.R
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.settings.AppSettings
@@ -62,6 +64,12 @@ data class RoadState(
     val bumpM: Int? = null,
     /** Summary of the drive just finished, shown while parked. */
     val trip: String? = null,
+    /** Engine readings from the OBD adapter, when one is connected. */
+    val obd: ObdReading? = null,
+    /** Average fuel use of this drive, L/100 km. */
+    val fuelL100: Double? = null,
+    val engineHot: Boolean = false,
+    val lowVolts: Boolean = false,
     val muted: Boolean = false,
     /** Short confirmation shown for a few seconds ("Camera saved here"). */
     val note: String? = null,
@@ -157,6 +165,10 @@ object RoadAlerts {
     private var nextBump: CameraAhead? = null
     private var trip: Trip? = null
     private var tripCard: String? = null
+    private var fuelAt = 0L
+    private var hotSaid = false
+    private var lowVoltsSince = 0L
+    private var lowVoltsSaid = false
     private var speeding = false
     private var lastNag = 0L
     private var muted = false
@@ -184,6 +196,7 @@ object RoadAlerts {
             tick()
         }
         tts = TextToSpeech(ctx) { status -> h.post { onTtsInit(status) } }
+        ObdLink.start(ctx, logger)
         net.execute {
             pruneTileCache(ctx)
             if (RoadPackManager.update(ctx, force = false)) h.post { roadTiles.clear(); camAreas.clear() }
@@ -198,6 +211,7 @@ object RoadAlerts {
         if (users > 0) return
         parked = null
         stillSince = 0L
+        ObdLink.stop()
         handler?.post {
             finishTrip()
             stopGps()
@@ -482,8 +496,34 @@ object RoadAlerts {
             tripCard = null
         }
         if (kmh >= 2) trip?.add(at, kmh, now)
+        val obd = ObdLink.latest
+        val lph = obd.lph
+        if (obd.connected && lph != null && fuelAt != 0L) trip?.addFuel(lph, (now - fuelAt) / 1000.0)
+        fuelAt = if (obd.connected && lph != null) now else 0L
+        checkEngine(obd, now)
         // Parked for two minutes, not just a long red light.
         if (parked == true && stillSince != 0L && now - stillSince >= 120_000) finishTrip()
+    }
+
+    /** Engine too hot (105 °C and up), or the battery not charging (under 12 V with the engine running for 20 s). */
+    private fun checkEngine(obd: ObdReading, now: Long) {
+        val c = obd.coolantC
+        if (c != null && c >= 105 && !hotSaid) {
+            hotSaid = true
+            say(vs(R.string.obd_say_hot, c.roundToInt()))
+        } else if (c != null && c < 100) hotSaid = false
+        val v = obd.volts
+        val running = (obd.rpm ?: 0.0) > 400
+        if (v != null && running && v < 12.0) {
+            if (lowVoltsSince == 0L) lowVoltsSince = now
+            if (!lowVoltsSaid && now - lowVoltsSince >= 20_000) {
+                lowVoltsSaid = true
+                say(vs(R.string.obd_say_low_volts, String.format(Locale.US, "%.1f", v)))
+            }
+        } else {
+            lowVoltsSince = 0L
+            if (v != null && v > 12.8) lowVoltsSaid = false
+        }
     }
 
     /** Saves where the car stopped and shows / notifies the summary. Also runs when the car is switched off. */
@@ -497,7 +537,7 @@ object RoadAlerts {
         if (!t.worthSummary || !AppSettings.roadTripSummary(ctx)) return
         val text = ctx.getString(
             R.string.road_trip_summary, Trip.km(t.meters), Trip.duration(t.minutes), t.maxKmh.roundToInt(), t.overCount,
-        )
+        ) + (t.litresPer100?.let { ctx.getString(R.string.road_trip_fuel, String.format(Locale.US, "%.1f", it)) } ?: "")
         tripCard = text
         runCatching { TripNotifier.notify(ctx, text, at) }.onFailure { logger?.log("trip notification failed: $it") }
         publish()
@@ -988,6 +1028,10 @@ object RoadAlerts {
             cameraLimit = cam?.camera?.limit ?: cam?.let { limit },
             bumpM = nextBump?.meters?.roundToInt(),
             trip = tripCard.takeIf { parked == true },
+            obd = ObdLink.latest.takeIf { it.connected },
+            fuelL100 = trip?.litresPer100,
+            engineHot = (ObdLink.latest.coolantC ?: 0.0) >= 105,
+            lowVolts = lowVoltsSince != 0L && System.currentTimeMillis() - lowVoltsSince >= 20_000,
             muted = muted,
             note = note?.takeIf { System.currentTimeMillis() < noteUntil },
         )

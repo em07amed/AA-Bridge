@@ -215,6 +215,18 @@ object AppSettings {
     fun roadTripSummary(context: Context): Boolean =
         prefs(context).getBoolean("road_trip_summary", true)
 
+    /** Engine readings from an ELM327 Bluetooth adapter, off until the driver picks one. */
+    fun obdEnabled(context: Context): Boolean =
+        prefs(context).getBoolean("obd_enabled", false)
+
+    /** Bluetooth address of the paired ELM327 adapter. */
+    fun obdDevice(context: Context): String? =
+        prefs(context).getString("obd_device", null)
+
+    /** Engine size in litres, for fuel use on cars without a MAF sensor (Proton Saga 1.3 by default). */
+    fun obdDisplacement(context: Context): Double =
+        prefs(context).getString("obd_displacement", null)?.toDoubleOrNull()?.takeIf { it in 0.5..8.0 } ?: 1.332
+
     /** "voice", "beep" or "off". */
     fun roadAlertSound(context: Context): String =
         prefs(context).getString("road_alert_sound", "voice") ?: "voice"

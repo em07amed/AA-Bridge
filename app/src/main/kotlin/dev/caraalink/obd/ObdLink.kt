@@ -1,0 +1,205 @@
+package dev.caraalink.obd
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.settings.AppSettings
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.UUID
+
+/** The latest engine readings, or what is missing. */
+data class ObdReading(
+    val connected: Boolean = false,
+    val coolantC: Double? = null,
+    val volts: Double? = null,
+    val rpm: Double? = null,
+    /** Fuel flow right now, litres per hour; null when the car gives no way to work it out. */
+    val lph: Double? = null,
+    val at: Long = 0,
+)
+
+/**
+ * Talks to an ELM327 Bluetooth (SPP) adapter while Android Auto is on the car
+ * screen: engine temperature, battery volts, RPM and fuel flow. One thread
+ * connects, reads in a loop and reconnects when the adapter drops (it powers
+ * off with the ignition). Only one app can talk to the adapter at a time, so
+ * Saga OBD has to be closed.
+ */
+object ObdLink {
+    private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+    private const val RETRY_MS = 10_000L
+
+    @Volatile var latest = ObdReading()
+        private set
+
+    @Volatile private var running = false
+    /** Android Auto is on the car screen (between start and stop), so a settings change can reconnect. */
+    @Volatile private var wanted = false
+    @Volatile private var socket: BluetoothSocket? = null
+    private var thread: Thread? = null
+    private var logger: DiagnosticLogger? = null
+
+    @Synchronized
+    fun start(context: Context, log: DiagnosticLogger?) {
+        wanted = true
+        logger = log
+        launch(context.applicationContext)
+    }
+
+    @Synchronized
+    fun stop() {
+        wanted = false
+        halt()
+    }
+
+    /** The driver turned OBD on or off, or picked another adapter, while driving. */
+    @Synchronized
+    fun settingsChanged(context: Context) {
+        if (!wanted) return
+        halt()
+        launch(context.applicationContext)
+    }
+
+    private fun launch(ctx: Context) {
+        val address = AppSettings.obdDevice(ctx)
+        if (running || !AppSettings.obdEnabled(ctx) || address.isNullOrBlank()) return
+        running = true
+        thread = Thread({ loop(ctx, address) }, "obd").apply { isDaemon = true; start() }
+    }
+
+    private fun halt() {
+        running = false
+        closeSocket()
+        thread?.interrupt()
+        thread = null
+        latest = ObdReading()
+    }
+
+    private fun loop(ctx: Context, address: String) {
+        while (running) {
+            try {
+                session(ctx, address)
+            } catch (_: InterruptedException) {
+                break
+            } catch (e: Exception) {
+                logger?.log("obd: ${e.javaClass.simpleName}: ${e.message}")
+            }
+            closeSocket()
+            latest = ObdReading()
+            try { Thread.sleep(RETRY_MS) } catch (_: InterruptedException) { break }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun session(ctx: Context, address: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) throw IllegalStateException("no Bluetooth permission")
+        val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
+            ?: throw IllegalStateException("no Bluetooth")
+        if (!adapter.isEnabled) throw IllegalStateException("Bluetooth is off")
+        val s = open(adapter.getRemoteDevice(address))
+        socket = s
+        val io = Io(s.inputStream, s.outputStream)
+        val version = io.ask("ATZ", 3_000)
+        Thread.sleep(300)
+        for (c in Elm327.INIT) io.ask(c)
+        logger?.log("obd: connected to $address ($version)")
+
+        // Which PIDs the car answers, for the fuel method. The first request also finds the protocol (slow).
+        val supported = HashSet<Int>()
+        for (base in listOf(0x00, 0x20, 0x40)) {
+            val r = io.ask("01%02X".format(base), 8_000)
+            val got = Elm327.supported(r, base)
+            supported += got
+            if (base + 0x20 !in got) break
+        }
+        val fuel = FuelCalc.sourceFor(supported)
+        val fast = listOf(Elm327.RPM) + FuelCalc.inputsFor(fuel)
+        logger?.log("obd: ${supported.size} PIDs, fuel from $fuel")
+
+        val values = HashMap<Int, Double>()
+        var volts: Double? = null
+        var cycle = 0
+        var failures = 0
+        while (running) {
+            val started = System.currentTimeMillis()
+            val pids = if (cycle % 5 == 0) fast + Elm327.COOLANT else fast
+            var answered = 0
+            for (pid in pids) {
+                val r = io.ask("01%02X".format(pid))
+                val v = Elm327.mode01(r, pid)?.let { Elm327.decode(pid, it) } ?: continue
+                values[pid] = v
+                answered++
+            }
+            if (cycle % 5 == 0) volts = Elm327.volts(io.ask("ATRV")) ?: volts
+            // Ignition off: the adapter still answers but the ECU doesn't.
+            failures = if (answered == 0) failures + 1 else 0
+            if (failures >= 10) throw IOException("ECU not answering")
+            latest = ObdReading(
+                connected = true,
+                coolantC = values[Elm327.COOLANT],
+                volts = volts,
+                rpm = values[Elm327.RPM],
+                lph = FuelCalc.litresPerHour(fuel, values, AppSettings.obdDisplacement(ctx), 0.80),
+                at = System.currentTimeMillis(),
+            )
+            cycle++
+            val rest = 500 - (System.currentTimeMillis() - started)
+            if (rest > 0) Thread.sleep(rest)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun open(device: BluetoothDevice): BluetoothSocket {
+        val first = device.createRfcommSocketToServiceRecord(SPP)
+        try {
+            first.connect()
+            return first
+        } catch (e: IOException) {
+            try { first.close() } catch (_: IOException) {}
+        }
+        // Many cheap ELM327 clones only accept channel 1.
+        val fallback = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+            .invoke(device, 1) as BluetoothSocket
+        fallback.connect()
+        return fallback
+    }
+
+    private fun closeSocket() {
+        try { socket?.close() } catch (_: IOException) {}
+        socket = null
+    }
+
+    /** One command at a time: write it, read up to the ">" prompt. */
+    private class Io(private val input: InputStream, private val output: OutputStream) {
+        private val buf = ByteArray(512)
+
+        fun ask(cmd: String, timeoutMs: Long = 1_500): String {
+            while (input.available() > 0) input.read(buf) // anything left from a timed-out command
+            output.write("$cmd\r".toByteArray(Charsets.US_ASCII))
+            output.flush()
+            val sb = StringBuilder()
+            val deadline = System.currentTimeMillis() + timeoutMs
+            while (System.currentTimeMillis() < deadline) {
+                if (input.available() > 0) {
+                    val n = input.read(buf)
+                    if (n < 0) throw IOException("adapter closed")
+                    sb.append(String(buf, 0, n, Charsets.US_ASCII))
+                    if (sb.contains('>')) return Elm327.clean(sb.toString(), cmd)
+                } else {
+                    Thread.sleep(10)
+                }
+            }
+            return Elm327.clean(sb.toString(), cmd) // timed out: whatever came
+        }
+    }
+}

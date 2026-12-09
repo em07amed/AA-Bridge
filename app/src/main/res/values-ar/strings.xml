@@ -164,4 +164,15 @@
     <string name="road_parking_title">مكان الركنة</string>
     <string name="road_parking_summary">ركنت %1$s. دوس عشان تفتحه على الخريطة.</string>
     <string name="road_parking_none">لسه مفيش. بيتسجّل لوحده لما تركن.</string>
+    <string name="obd_category">المكنة (OBD)</string>
+    <string name="obd_enabled_title">قراءات المكنة</string>
+    <string name="obd_enabled_summary">من جهاز ELM327 بلوتوث: حرارة المكنة، وفولت البطارية، واستهلاك البنزين، وعدد اللفات على شاشة العربية. اقفل Saga OBD الأول، لأن الجهاز بيتكلم مع أبلكيشن واحد بس.</string>
+    <string name="obd_device_title">جهاز ELM327</string>
+    <string name="obd_device_none">اختاره من أجهزة البلوتوث المتوصلة بالموبايل. لو مش ظاهر، اعمله pair من إعدادات البلوتوث الأول.</string>
+    <string name="obd_device_no_permission">اسمح بالبلوتوث الأول (اقفل المفتاح وافتحه تاني).</string>
+    <string name="obd_displacement_title">سعة المكنة (لتر)</string>
+    <string name="obd_displacement_summary">لحساب البنزين في العربيات اللي ملهاش حساس MAF. البروتون ساجا 1.3 = 1.332.</string>
+    <string name="obd_say_hot">حرارة المكنة عالية: %1$d درجة.</string>
+    <string name="obd_say_low_volts">فولت البطارية واطي: %1$s فولت. الدينامو ممكن ميكونش بيشحن.</string>
+    <string name="road_trip_fuel"> • ⛽ %1$s ل/100 كم</string>
 </resources>

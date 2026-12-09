@@ -184,4 +184,15 @@
     <string name="road_parking_title">Where I parked</string>
     <string name="road_parking_summary">Parked %1$s. Tap to open it on the map.</string>
     <string name="road_parking_none">Nothing yet. It is saved by itself when you park.</string>
+    <string name="obd_category">Engine (OBD)</string>
+    <string name="obd_enabled_title">Engine readings</string>
+    <string name="obd_enabled_summary">From an ELM327 Bluetooth adapter: engine temperature, battery volts, fuel use and RPM on the car screen. Close Saga OBD first: the adapter talks to one app at a time.</string>
+    <string name="obd_device_title">ELM327 adapter</string>
+    <string name="obd_device_none">Pick it from your paired Bluetooth devices. Pair it in Android\'s Bluetooth settings first.</string>
+    <string name="obd_device_no_permission">Allow Bluetooth first (turn the switch off and on).</string>
+    <string name="obd_displacement_title">Engine size (litres)</string>
+    <string name="obd_displacement_summary">For fuel use on cars without a MAF sensor. Proton Saga 1.3 = 1.332.</string>
+    <string name="obd_say_hot">Engine temperature is high: %1$d degrees.</string>
+    <string name="obd_say_low_volts">Battery voltage is low: %1$s volts. The alternator may not be charging.</string>
+    <string name="road_trip_fuel"> • ⛽ %1$s L/100 km</string>
 </resources>
