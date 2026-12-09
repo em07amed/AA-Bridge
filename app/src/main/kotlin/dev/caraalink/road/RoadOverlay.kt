@@ -97,6 +97,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     override fun onDetachedFromWindow() {
         RoadAlerts.removeListener(listener)
+        closeVideo()
         super.onDetachedFromWindow()
     }
 
@@ -271,11 +272,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         removeView(v)
         v.destroy()
         youtube.visibility = if (last.parked && AppSettings.roadParkedVideo(context)) View.VISIBLE else View.GONE
-    }
-
-    override fun onDetachedFromWindow() {
-        closeVideo()
-        super.onDetachedFromWindow()
     }
 
     private var nightAt = 0L
