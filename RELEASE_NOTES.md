@@ -1,7 +1,7 @@
 ## الجديد في النسخة دي
 
 **🔧 قراءات المكنة من الـ OBD**
-- Drive Bridge بقى يتوصل بجهاز ELM327 بلوتوث، ويعرض تحت علامة الحد:
+- Drive Bridge بقى يتوصل بجهاز ELM327 بلوتوث، ويعرض في شريط تحت على حافة الشاشة:
   - 🌡 حرارة المكنة
   - 🔋 فولت البطارية
   - ⛽ متوسط استهلاك البنزين في المشوار (لتر/100 كم)
@@ -22,5 +22,5 @@
 
 ## What's new
 
-- **Engine readings over OBD:** connect an ELM327 Bluetooth adapter to see engine temperature, battery volts, trip fuel use (L/100 km) and RPM under the limit sign. Spoken warnings when the engine runs hot (105 °C) or the battery is under 12 V with the engine running. Trip fuel use is added to the trip summary. Pair the adapter, pick it under "Engine readings" in settings, and close Saga OBD first.
+- **Engine readings over OBD:** connect an ELM327 Bluetooth adapter to see engine temperature, battery volts, trip fuel use (L/100 km) and RPM in a chip at the bottom edge of the screen. Spoken warnings when the engine runs hot (105 °C) or the battery is under 12 V with the engine running. Trip fuel use is added to the trip summary. Pair the adapter, pick it under "Engine readings" in settings, and close Saga OBD first.
 - **Removed the lower-limit-ahead warning.**

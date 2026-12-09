@@ -62,9 +62,11 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         column.addView(radar)
         column.addView(bump)
         column.addView(row)
-        column.addView(engine)
         column.addView(note)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, vertical or horizontal))
+        // Engine readings on their own, at the bottom edge on the same side (the top when the rest sits at the bottom).
+        val engineVertical = if (vertical == Gravity.TOP) Gravity.BOTTOM else Gravity.TOP
+        addView(engine, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, engineVertical or horizontal))
 
         row.setOnClickListener { RoadAlerts.toggleMute() }
         row.setOnLongClickListener { RoadAlerts.addCameraHere(); true }
@@ -142,8 +144,8 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
         engine.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4f)
         engine.setPadding(gap * 2, gap, gap * 2, gap)
-        engine.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            .apply { topMargin = gap }
+        (engine.layoutParams as LayoutParams).setMargins(m, m, m, m)
+        engine.requestLayout()
 
         note.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         note.setPadding(gap * 2, gap, gap * 2, gap)
@@ -228,10 +230,10 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         // At night everything is a little dimmer, and the sign is not glaring white.
         val night = isNight()
         column.alpha = if (night) 0.8f else 1f
+        engine.alpha = column.alpha
 
         column.visibility =
             if (row.visibility == View.VISIBLE || radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE ||
-                engine.visibility == View.VISIBLE ||
                 note.visibility == View.VISIBLE ||
                 place.visibility == View.VISIBLE
             ) View.VISIBLE
