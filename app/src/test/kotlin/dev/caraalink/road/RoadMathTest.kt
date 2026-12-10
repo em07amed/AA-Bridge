@@ -242,4 +242,22 @@ class RoadMathTest {
         assertEquals("25", Trip.duration(25))
         assertEquals("1:05", Trip.duration(65))
     }
+
+    @Test
+    fun nearestStationPrefersAhead() {
+        val at = LatLon(31.0400, 31.3700)
+        val behind = FuelStation(1, LatLon(31.0400, 31.3600), "behind")  // ~950 m west
+        val ahead = FuelStation(2, LatLon(31.0400, 31.3900), "ahead")    // ~1.9 km east
+        val far = FuelStation(3, LatLon(31.4000, 31.3700), "far")        // 40 km north
+        assertEquals(2L, RoadMath.nearestStation(listOf(behind, ahead, far), at, 90.0)!!.first.id)
+        assertEquals(1L, RoadMath.nearestStation(listOf(behind, ahead, far), at, Double.NaN)!!.first.id)
+        assertEquals(null, RoadMath.nearestStation(listOf(far), at, 90.0))
+    }
+
+    @Test
+    fun stationVoiceCommand() {
+        assertTrue(RoadMath.isStationCommand("بنزينة"))
+        assertTrue(RoadMath.isStationCommand("فين أقرب بنزينه"))
+        assertFalse(RoadMath.isStationCommand("رادار"))
+    }
 }

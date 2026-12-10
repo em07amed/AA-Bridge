@@ -9,7 +9,14 @@ import java.io.IOException
 import java.util.zip.ZipFile
 
 /** One ~5.5 km chunk of the roads pack: roads by app tile (row, column), and its cameras. */
-class PackChunk(val tiles: Map<Pair<Int, Int>, List<Road>>, val cameras: List<SpeedCamera>)
+class PackChunk(
+    val tiles: Map<Pair<Int, Int>, List<Road>>,
+    val cameras: List<SpeedCamera>,
+    val stations: List<FuelStation> = emptyList(),
+)
+
+/** A fuel station from OpenStreetMap (amenity=fuel), with its name or brand when mapped. */
+data class FuelStation(val id: Long, val at: LatLon, val name: String?)
 
 /**
  * Reads the offline roads pack built by tools/roadpack/build_pack.py (format
@@ -100,7 +107,18 @@ class RoadPackReader(file: File) : Closeable {
         } catch (_: EOFException) {
             emptyList()
         }
-        return PackChunk(tiles, cameras + bumps)
+        // Then fuel stations; packs built before them stop here.
+        val stations = try {
+            List(input.readInt()) {
+                val id = input.readLong()
+                val lat = input.readInt() / UNIT
+                val lon = input.readInt() / UNIT
+                FuelStation(id, LatLon(lat, lon), strings.getOrNull(input.readUnsignedShort())?.takeIf { it.isNotEmpty() })
+            }
+        } catch (_: EOFException) {
+            emptyList()
+        }
+        return PackChunk(tiles, cameras + bumps, stations)
     }
 
     private companion object {

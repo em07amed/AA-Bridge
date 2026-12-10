@@ -17,6 +17,7 @@ object Elm327 {
     const val IAT = 0x0F
     const val MAF = 0x10
     const val FUEL_RATE = 0x5E
+    const val FUEL_LEVEL = 0x2F
 
     private val ERRORS = listOf(
         "NO DATA", "?", "STOPPED", "UNABLE TO CONNECT", "CAN ERROR", "BUS ERROR",
@@ -67,6 +68,7 @@ object Elm327 {
             RPM -> ab()?.div(4)
             MAF -> ab()?.div(100) // g/s
             FUEL_RATE -> ab()?.div(20) // L/h
+            FUEL_LEVEL -> a()?.let { it * 100 / 255 } // % of the tank
             else -> null
         }
     }

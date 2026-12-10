@@ -144,7 +144,7 @@
     <string name="road_corner_bottom_right">Bottom right</string>
     <string name="road_corner_bottom_left">Bottom left</string>
     <string name="road_kmh_value">%1$d km/h</string>
-    <string name="road_voice_prompt">Say the limit, \"radar\" or \"bump\"…</string>
+    <string name="road_voice_prompt">Say the limit, \"radar\", \"bump\" or \"fuel\"…</string>
     <string name="road_voice_saved">Limit %1$d saved for this road</string>
     <string name="road_voice_cleared">Your limit for this road was removed</string>
     <string name="road_voice_not_understood">Didn\'t catch a number. Tap the sign and try again</string>
@@ -273,4 +273,9 @@
     <string name="car_date_line_soon">%1$s: in %2$d days</string>
     <string name="car_date_line_today">%1$s: today</string>
     <string name="car_date_line_past">%1$s: %2$d days late</string>
+    <string name="fuel_station">a fuel station</string>
+    <string name="fuel_station_chip">⛽ %1$s %2$s km</string>
+    <string name="fuel_say_low">Fuel is low, %1$d percent.</string>
+    <string name="fuel_say_station">Nearest fuel station: %1$s, %2$s kilometres.</string>
+    <string name="fuel_say_no_station">No fuel station found nearby.</string>
 </resources>

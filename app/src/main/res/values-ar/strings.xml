@@ -139,7 +139,7 @@
     <string name="road_corner_bottom_right">تحت يمين</string>
     <string name="road_corner_bottom_left">تحت شمال</string>
     <string name="road_kmh_value">%1$d كم/س</string>
-    <string name="road_voice_prompt">قول الحد، أو \"رادار\"، أو \"مطب\"…</string>
+    <string name="road_voice_prompt">قول الحد، أو \"رادار\"، أو \"مطب\"، أو \"بنزينة\"…</string>
     <string name="road_voice_saved">الحد %1$d اتسجّل للطريق ده</string>
     <string name="road_voice_cleared">اتشال الحد بتاعك للطريق ده</string>
     <string name="road_voice_not_understood">مسمعتش رقم. دوس على العلامة وجرّب تاني</string>
@@ -253,4 +253,9 @@
     <string name="car_date_line_soon">%1$s: بعد %2$d يوم</string>
     <string name="car_date_line_today">%1$s: النهارده</string>
     <string name="car_date_line_past">%1$s: متأخر %2$d يوم</string>
+    <string name="fuel_station">بنزينة</string>
+    <string name="fuel_station_chip">⛽ %1$s %2$s كم</string>
+    <string name="fuel_say_low">البنزين قرب يخلص، فاضل %1$d في المية.</string>
+    <string name="fuel_say_station">أقرب بنزينة: %1$s، بعد %2$s كيلو.</string>
+    <string name="fuel_say_no_station">مفيش بنزينة قريبة متسجّلة.</string>
 </resources>

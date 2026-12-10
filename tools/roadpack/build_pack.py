@@ -19,9 +19,10 @@ Chunk format "c/<cy>_<cx>.bin", big-endian (java.io.DataInputStream):
         u16 highway, u16 zone, u16 name, u16 name:ar, u16 name:en, u16 ref (string index, 0xFFFF none),
         u16 points, i32 lat0, i32 lon0, then (points-1) x (i16 dlat, i16 dlon)
     u32 bumps, each: i64 id, i32 lat, i32 lon (speed bumps and other traffic calming)
+    u32 stations, each: i64 id, i32 lat, i32 lon, u16 name (fuel stations; ways at their centre)
 
-The bumps come last so readers that predate them (which stop after the tiles)
-still read newer packs.
+The bumps and then the stations come last so readers that predate them (which
+stop after the tiles, or after the bumps) still read newer packs.
 """
 
 import datetime
@@ -131,8 +132,18 @@ class Collector(osmium.SimpleHandler):
         self.ways = []
         self.cameras = []
         self.bumps = []
+        self.stations = []
+
+    def station(self, oid, lat, lon, t):
+        name = bmp(t.get("name:ar") or t.get("name") or t.get("brand") or t.get("operator"))
+        self.stations.append((oid, round(lat * UNIT), round(lon * UNIT), name))
 
     def way(self, w):
+        if w.tags.get("amenity") == "fuel":
+            locs = [n.location for n in w.nodes if n.location.valid()]
+            if locs:
+                self.station(w.id, sum(l.lat for l in locs) / len(locs), sum(l.lon for l in locs) / len(locs), w.tags)
+            return
         hw = w.tags.get("highway")
         if hw not in CLASSES:
             return
@@ -162,6 +173,9 @@ class Collector(osmium.SimpleHandler):
     def node(self, n):
         if not n.location.valid():
             return
+        if n.tags.get("amenity") == "fuel":
+            self.station(n.id, n.location.lat, n.location.lon, n.tags)
+            return
         if n.tags.get("traffic_calming") in BUMPS:
             self.bumps.append((n.id, round(n.location.lat * UNIT), round(n.location.lon * UNIT)))
             return
@@ -175,7 +189,7 @@ class Collector(osmium.SimpleHandler):
 def build(src, dst):
     c = Collector()
     c.apply_file(src, locations=True, idx="flex_mem")
-    print(f"read {len(c.ways)} roads, {len(c.cameras)} cameras, {len(c.bumps)} bumps", flush=True)
+    print(f"read {len(c.ways)} roads, {len(c.cameras)} cameras, {len(c.bumps)} bumps, {len(c.stations)} stations", flush=True)
 
     # chunk -> tile -> pieces
     chunks = defaultdict(lambda: defaultdict(list))
@@ -216,17 +230,20 @@ def build(src, dst):
     bumps = defaultdict(list)
     for b in c.bumps:
         bumps[(b[1] // (TILE * CHUNK_TILES), b[2] // (TILE * CHUNK_TILES))].append(b)
-    keys = set(chunks) | set(cams) | set(bumps)
+    stations = defaultdict(list)
+    for st in c.stations:
+        stations[(st[1] // (TILE * CHUNK_TILES), st[2] // (TILE * CHUNK_TILES))].append(st)
+    keys = set(chunks) | set(cams) | set(bumps) | set(stations)
 
     with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for key in sorted(keys):
             z.writestr(f"c/{key[0]}_{key[1]}.bin",
-                       encode_chunk(chunks.get(key, {}), cams.get(key, []), bumps.get(key, [])))
+                       encode_chunk(chunks.get(key, {}), cams.get(key, []), bumps.get(key, []), stations.get(key, [])))
         meta = {
             "format": 1,
             "version": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
             "source": "OpenStreetMap contributors (ODbL), extract by Geofabrik",
-            "roads": len(c.ways), "cameras": len(c.cameras), "bumps": len(c.bumps), "chunks": len(keys),
+            "roads": len(c.ways), "cameras": len(c.cameras), "bumps": len(c.bumps), "stations": len(c.stations), "chunks": len(keys),
             "bounds": [lat_min / UNIT, lon_min / UNIT, lat_max / UNIT, lon_max / UNIT],
         }
         z.writestr("meta.json", json.dumps(meta, ensure_ascii=False))
@@ -234,7 +251,7 @@ def build(src, dst):
     return meta
 
 
-def encode_chunk(tiles, cameras, bumps=()):
+def encode_chunk(tiles, cameras, bumps=(), stations=()):
     strings, index = [], {}
 
     def sid(s):
@@ -264,6 +281,9 @@ def encode_chunk(tiles, cameras, bumps=()):
     w(struct.pack(">I", len(bumps)))
     for (bid, la, lo) in bumps:
         w(struct.pack(">qii", bid, la, lo))
+    w(struct.pack(">I", len(stations)))
+    for (sid_, la, lo, name) in stations:
+        w(struct.pack(">qiiH", sid_, la, lo, sid(name)))
 
     head = io.BytesIO()
     head.write(b"DBR1")

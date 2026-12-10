@@ -18,6 +18,18 @@
   <node id="8" lat="31.0430" lon="31.3755" version="1">
     <tag k="traffic_calming" v="hump"/>
   </node>
+  <node id="9" lat="31.0410" lon="31.3790" version="1">
+    <tag k="amenity" v="fuel"/>
+    <tag k="name" v="وطنية"/>
+  </node>
+  <node id="10" lat="31.0440" lon="31.3740" version="1"/>
+  <node id="11" lat="31.0440" lon="31.3742" version="1"/>
+  <node id="12" lat="31.0442" lon="31.3742" version="1"/>
+  <way id="300" version="1">
+    <nd ref="10"/><nd ref="11"/><nd ref="12"/><nd ref="10"/>
+    <tag k="amenity" v="fuel"/>
+    <tag k="brand" v="Mobil"/>
+  </way>
   <way id="100" version="1">
     <nd ref="1"/><nd ref="2"/><nd ref="3"/>
     <tag k="highway" v="primary"/>

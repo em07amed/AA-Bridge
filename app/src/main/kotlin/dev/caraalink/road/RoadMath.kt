@@ -242,6 +242,12 @@ object RoadMath {
         return listOf("رادار", "ردار", "كاميرا", "كاميره", "radar", "camera").any { t.contains(it) }
     }
 
+    /** "بنزينة": where is the nearest fuel station. */
+    fun isStationCommand(text: String): Boolean {
+        val t = normalizeName(text)
+        return listOf("بنزينه", "بنزين", "محطه", "fuel", "gas station", "petrol").any { t.contains(it) }
+    }
+
     /** "مطب": a speed bump right here. */
     fun isBumpCommand(text: String): Boolean {
         val t = normalizeName(text)
@@ -307,6 +313,19 @@ object RoadMath {
      * we drive, so a parallel service road or a crossing street doesn't win.
      * [heading] is NaN when unknown (stopped), and then distance alone decides.
      */
+    /**
+     * The fuel station to suggest: the nearest one ahead (within 60° of [heading], up to
+     * 15 km), else the nearest one anywhere up to 25 km. With its distance in metres.
+     */
+    fun nearestStation(stations: List<FuelStation>, at: LatLon, heading: Double): Pair<FuelStation, Double>? {
+        val near = stations.map { it to distanceM(at, it.at) }.filter { it.second <= 25_000 }
+        if (!heading.isNaN()) {
+            near.filter { it.second <= 15_000 && abs(angleDiff(heading, bearing(at, it.first.at))) <= 60 }
+                .minByOrNull { it.second }?.let { return it }
+        }
+        return near.minByOrNull { it.second }
+    }
+
     fun matchRoad(roads: List<Road>, at: LatLon, heading: Double): RoadMatch? {
         val hasDir = !heading.isNaN()
         var best: RoadMatch? = null

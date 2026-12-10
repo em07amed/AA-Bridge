@@ -41,6 +41,7 @@ object VoiceLimit {
                         if (RoadMath.isClearCommand(camera)) RoadAlerts.removeNextCamera()
                         else RoadAlerts.addCameraHere(RoadMath.parseSpokenLimit(camera))
                     said.any { RoadMath.isBumpCommand(it) } -> RoadAlerts.addBumpHere()
+                    said.any { RoadMath.isStationCommand(it) } -> RoadAlerts.announceStation()
                     said.any { RoadMath.isClearCommand(it) } -> RoadAlerts.setUserLimit(null)
                     else -> {
                         val limit = said.firstNotNullOfOrNull { RoadMath.parseSpokenLimit(it) }

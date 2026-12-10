@@ -24,6 +24,8 @@ data class ObdReading(
     val rpm: Double? = null,
     /** Fuel flow right now, litres per hour; null when the car gives no way to work it out. */
     val lph: Double? = null,
+    /** Fuel in the tank, %, when the car reports it. */
+    val fuelPct: Double? = null,
     /** Check-engine light on. */
     val mil: Boolean = false,
     /** Stored trouble codes ("P0301"), read about once a minute. */
@@ -172,7 +174,8 @@ object ObdLink {
         var failures = 0
         while (running) {
             val started = System.currentTimeMillis()
-            val pids = if (cycle % 5 == 0) fast + Elm327.COOLANT else fast
+            val slow = listOf(Elm327.COOLANT) + (if (Elm327.FUEL_LEVEL in supported) listOf(Elm327.FUEL_LEVEL) else emptyList())
+            val pids = if (cycle % 5 == 0) fast + slow else fast
             var answered = 0
             for (pid in pids) {
                 val r = io.ask("01%02X".format(pid))
@@ -207,6 +210,7 @@ object ObdLink {
                 volts = volts,
                 rpm = values[Elm327.RPM],
                 lph = FuelCalc.litresPerHour(fuel, values, AppSettings.obdDisplacement(ctx), 0.80),
+                fuelPct = values[Elm327.FUEL_LEVEL],
                 mil = mil,
                 codes = codes,
                 at = System.currentTimeMillis(),

@@ -82,6 +82,13 @@ object RoadPackManager {
         return out
     }
 
+    /** Fuel stations in the chunks [r0]..[r1] x [c0]..[c1]; null when there's no pack or it doesn't cover them. */
+    fun stations(ctx: Context, r0: Int, c0: Int, r1: Int, c1: Int): List<FuelStation>? {
+        val out = ArrayList<FuelStation>()
+        for (r in r0..r1) for (c in c0..c1) out += chunk(ctx, r, c)?.stations ?: return null
+        return out
+    }
+
     @Synchronized
     private fun chunk(ctx: Context, row: Int, col: Int): PackChunk? {
         val r = open(ctx) ?: return null

@@ -77,6 +77,8 @@ data class RoadState(
     val engineHot: Boolean = false,
     /** Next prayer and its time, "العصر 2:45". */
     val prayer: String? = null,
+    /** Nearest fuel station while the tank is low, "Mobil 3.2 km". */
+    val station: String? = null,
     /** Today's Hijri date, "19 جمادى الآخرة". */
     val hijri: String? = null,
     val lowVolts: Boolean = false,
@@ -181,6 +183,12 @@ object RoadAlerts {
     private var codesSaid: List<String> = emptyList()
     /** Cold start: told to drive gently, then told once it is warm. */
     private var coldSaid = false
+    /** Low-fuel warnings said for this tank: at 15 % and 8 %; reset after filling up. */
+    private var fuelSaidAt = 101.0
+    private var stationText: String? = null
+    private var stationAt = 0L
+    private var stationArea: Pair<Int, Int>? = null
+    private var stationList: List<FuelStation> = emptyList()
     /** Warm enough to drive normally (the engine reaches its running temperature soon after). */
     private val WARM_C = 65
     private var warmSaid = false
@@ -528,6 +536,7 @@ object RoadAlerts {
         if (obd.connected && lph != null && fuelAt != 0L) trip?.addFuel(lph, (now - fuelAt) / 1000.0)
         fuelAt = if (obd.connected && lph != null) now else 0L
         checkEngine(obd, now)
+        checkFuel(obd, at, now)
         // Parked for two minutes, not just a long red light.
         if (parked == true && stillSince != 0L && now - stillSince >= 120_000) finishTrip()
     }
@@ -563,6 +572,54 @@ object RoadAlerts {
         } else {
             lowVoltsSince = 0L
             if (v != null && v > 12.8) lowVoltsSaid = false
+        }
+    }
+
+    // ---------- fuel ----------
+
+    /** Fuel stations around [at] from the roads pack (3 x 3 chunks, ~15 km), read again when the chunk changes. */
+    private fun stationsAround(at: LatLon): List<FuelStation> {
+        val ctx = app ?: return emptyList()
+        val (tr, tc) = RoadMath.tileOf(at, RoadMath.ROAD_TILE)
+        val area = Math.floorDiv(tr, 10) to Math.floorDiv(tc, 10)
+        if (area != stationArea) {
+            stationArea = area
+            stationList = RoadPackManager.stations(ctx, area.first - 1, area.second - 1, area.first + 1, area.second + 1).orEmpty()
+        }
+        return stationList
+    }
+
+    private fun stationPhrase(at: LatLon, voice: Boolean): String? {
+        val ctx = app ?: return null
+        val (st, m) = RoadMath.nearestStation(stationsAround(at), at, heading) ?: return null
+        val km = String.format(Locale.US, "%.1f", m / 1000)
+        val name = st.name ?: ctx.getString(R.string.fuel_station)
+        return if (voice) vs(R.string.fuel_say_station, name, km) else ctx.getString(R.string.fuel_station_chip, name, km)
+    }
+
+    /** At 15 % and again at 8 %: "fuel is low" and the nearest station ahead; the chip shows it while low. */
+    private fun checkFuel(obd: ObdReading, at: LatLon, now: Long) {
+        val pct = obd.fuelPct ?: run { stationText = null; return }
+        if (pct > 25) fuelSaidAt = 101.0 // filled up
+        val low = pct <= 15
+        if (low && now - stationAt > 10_000) {
+            stationAt = now
+            stationText = stationPhrase(at, voice = false)
+        } else if (!low) stationText = null
+        val level = when {
+            pct <= 8 && fuelSaidAt > 8 -> 8.0
+            pct <= 15 && fuelSaidAt > 15 -> 15.0
+            else -> return
+        }
+        fuelSaidAt = level
+        say(vs(R.string.fuel_say_low, pct.roundToInt()) + " " + (stationPhrase(at, voice = true) ?: vs(R.string.fuel_say_no_station)))
+    }
+
+    /** Said after tapping the strip: "بنزينة". */
+    fun announceStation() {
+        handler?.post {
+            val at = last ?: return@post
+            say(stationPhrase(at, voice = true) ?: vs(R.string.fuel_say_no_station))
         }
     }
 
@@ -1178,6 +1235,7 @@ object RoadAlerts {
             engineHot = (ObdLink.latest.coolantC ?: 0.0) >= 105,
             prayer = prayerText.takeIf { AppSettings.prayerOnScreen(ctx) },
             hijri = Hijri.today(System.currentTimeMillis()).takeIf { AppSettings.prayerOnScreen(ctx) },
+            station = stationText,
             lowVolts = lowVoltsSince != 0L && System.currentTimeMillis() - lowVoltsSince >= 20_000,
             muted = muted,
             note = note?.takeIf { System.currentTimeMillis() < noteUntil },

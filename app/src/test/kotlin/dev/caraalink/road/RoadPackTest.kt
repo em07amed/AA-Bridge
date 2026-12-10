@@ -76,4 +76,22 @@ class RoadPackTest {
             assertTrue(c.tiles.isEmpty() && c.cameras.isEmpty())
         }
     }
+
+    @Test
+    fun readsFuelStationsAndPacksWithout() {
+        RoadPackReader(sample()).use { pack ->
+            val st = pack.chunk(620, 627).stations
+            assertEquals(setOf(9L, 300L), st.map { it.id }.toSet())
+            assertEquals("وطنية", st.first { it.id == 9L }.name)
+            val mobil = st.first { it.id == 300L }
+            assertEquals("Mobil", mobil.name)
+            assertEquals(31.0441, mobil.at.lat, 0.0002) // the centre of the station's outline
+        }
+        val v2 = javaClass.classLoader!!.getResource("roadpack/sample-v2.zip")
+        RoadPackReader(File(v2.toURI())).use { pack ->
+            val chunk = pack.chunk(620, 627)
+            assertTrue(chunk.stations.isEmpty())
+            assertEquals(2, chunk.cameras.count { it.bump })
+        }
+    }
 }
