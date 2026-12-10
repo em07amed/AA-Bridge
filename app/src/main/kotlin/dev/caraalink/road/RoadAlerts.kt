@@ -516,6 +516,7 @@ object RoadAlerts {
             trip = Trip(now)
             tripCard = null
             oilReminder(now)
+            carDatesReminder(now)
         }
         checkPrayer(at, now)
         if (rest.tick(now, kmh > 8) && AppSettings.restReminder(app ?: return)) {
@@ -577,6 +578,34 @@ object RoadAlerts {
         if (left <= 0) say(vs(R.string.service_say_oil_overdue, (-left).roundToInt()))
         else say(vs(R.string.service_say_oil_soon, ((left / 50).roundToInt() * 50).coerceAtLeast(50)))
     }
+
+    /** Once a day, when a drive starts: registration, insurance, inspection or wash within a week (or past). */
+    private fun carDatesReminder(now: Long) {
+        val ctx = app ?: return
+        val p = ctx.getSharedPreferences("road_alerts", Context.MODE_PRIVATE)
+        val today = java.time.LocalDate.now()
+        if (p.getString("car_dates_said", null) == today.toString()) return
+        val dates = CarDate.values().mapNotNull { d -> AppSettings.carDate(ctx, d)?.let { d to it } }.toMap()
+        val due = CarDate.due(dates, today)
+        if (due.isEmpty()) return
+        p.edit().putString("car_dates_said", today.toString()).apply()
+        for ((d, days) in due) {
+            val name = vs(CAR_DATE_NAMES.getValue(d))
+            say(when {
+                days < 0 -> vs(R.string.car_date_say_past, name, -days)
+                days == 0L -> vs(R.string.car_date_say_today, name)
+                else -> vs(R.string.car_date_say_soon, name, days)
+            })
+        }
+        runCatching { TripNotifier.notifyCarDates(ctx, due.map { (d, days) -> ctx.getString(CAR_DATE_NAMES.getValue(d)) to days }) }
+    }
+
+    private val CAR_DATE_NAMES = mapOf(
+        CarDate.LICENSE to R.string.car_date_license,
+        CarDate.INSURANCE to R.string.car_date_insurance,
+        CarDate.INSPECTION to R.string.car_date_inspection,
+        CarDate.WASH to R.string.car_date_wash,
+    )
 
     /** The next prayer for the chip (worked out once a minute), and "10 minutes to Asr" before it. */
     private fun checkPrayer(at: LatLon, now: Long) {

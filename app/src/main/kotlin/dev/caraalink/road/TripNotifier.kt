@@ -40,6 +40,33 @@ object TripNotifier {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    /** "Car registration: in 5 days" for each date due within a week. */
+    fun notifyCarDates(ctx: Context, due: List<Pair<String, Long>>) {
+        val manager = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, ctx.getString(R.string.road_trip_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            )
+        }
+        val text = due.joinToString("\n") { (name, days) ->
+            when {
+                days < 0 -> ctx.getString(R.string.car_date_line_past, name, -days)
+                days == 0L -> ctx.getString(R.string.car_date_line_today, name)
+                else -> ctx.getString(R.string.car_date_line_soon, name, days)
+            }
+        }
+        manager.notify(
+            NOTIFICATION_ID + 1,
+            NotificationCompat.Builder(ctx, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_bridge)
+                .setContentTitle(ctx.getString(R.string.car_dates_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
+
     fun notify(ctx: Context, summary: String, at: LatLon?) {
         val manager = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

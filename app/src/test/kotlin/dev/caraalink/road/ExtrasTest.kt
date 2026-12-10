@@ -97,4 +97,20 @@ class ExtrasTest {
         drive(320 * min, 335 * min, true)
         assertEquals(listOf(330L), said)
     }
+
+    @Test
+    fun carDatesDueWithinAWeek() {
+        val today = java.time.LocalDate.of(2026, 12, 10)
+        val due = CarDate.due(
+            mapOf(
+                CarDate.LICENSE to java.time.LocalDate.of(2026, 12, 15),
+                CarDate.INSURANCE to java.time.LocalDate.of(2027, 3, 1),
+                CarDate.WASH to java.time.LocalDate.of(2026, 12, 8),
+            ),
+            today,
+        )
+        assertEquals(listOf(CarDate.WASH to -2L, CarDate.LICENSE to 5L), due)
+        assertEquals(java.time.LocalDate.of(2026, 12, 15), CarDate.parse("2026-12-15"))
+        assertEquals(null, CarDate.parse("bad"))
+    }
 }

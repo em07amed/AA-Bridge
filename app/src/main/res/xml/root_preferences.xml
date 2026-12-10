@@ -253,6 +253,18 @@
         <Preference
             android:key="service_oil_done"
             android:title="@string/service_oil_done_title" />
+        <Preference
+            android:key="remind_license"
+            android:title="@string/car_date_license" />
+        <Preference
+            android:key="remind_insurance"
+            android:title="@string/car_date_insurance" />
+        <Preference
+            android:key="remind_inspection"
+            android:title="@string/car_date_inspection" />
+        <Preference
+            android:key="remind_wash"
+            android:title="@string/car_date_wash" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="Updates">

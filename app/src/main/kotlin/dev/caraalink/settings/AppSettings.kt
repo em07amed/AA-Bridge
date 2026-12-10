@@ -242,6 +242,13 @@ object AppSettings {
         prefs(context).edit().putString("service_last_oil", km.toLong().toString()).apply()
     }
 
+    fun carDate(context: Context, d: dev.caraalink.road.CarDate): java.time.LocalDate? =
+        dev.caraalink.road.CarDate.parse(prefs(context).getString(d.key, null))
+
+    fun setCarDate(context: Context, d: dev.caraalink.road.CarDate, date: java.time.LocalDate?) {
+        prefs(context).edit().apply { if (date == null) remove(d.key) else putString(d.key, date.toString()) }.apply()
+    }
+
     /** "Two hours of driving: take a break" (then every hour) until a 15-minute stop. */
     fun restReminder(context: Context): Boolean =
         prefs(context).getBoolean("rest_reminder", true)

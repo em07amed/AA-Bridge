@@ -88,6 +88,43 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        /** Each car date: its date and how far off it is; tap for a date picker (with "Clear"). */
+        private fun setupCarDates() {
+            val ctx = requireContext()
+            for (d in dev.caraalink.road.CarDate.values()) {
+                val pref = findPreference<Preference>(d.key) ?: continue
+                fun refresh() {
+                    val date = AppSettings.carDate(ctx, d)
+                    pref.summary = if (date == null) getString(dev.caraalink.R.string.car_date_unset) else {
+                        val days = dev.caraalink.road.CarDate.daysLeft(date, java.time.LocalDate.now())
+                        getString(
+                            dev.caraalink.R.string.car_date_set,
+                            date.toString(),
+                            when {
+                                days > 0 -> getString(dev.caraalink.R.string.car_date_in, days.toInt())
+                                days == 0L -> getString(dev.caraalink.R.string.car_date_today_short)
+                                else -> getString(dev.caraalink.R.string.car_date_ago, (-days).toInt())
+                            },
+                        )
+                    }
+                }
+                refresh()
+                pref.setOnPreferenceClickListener {
+                    val start = AppSettings.carDate(ctx, d) ?: java.time.LocalDate.now()
+                    android.app.DatePickerDialog(ctx, { _, y, m, day ->
+                        AppSettings.setCarDate(ctx, d, java.time.LocalDate.of(y, m + 1, day))
+                        refresh()
+                    }, start.year, start.monthValue - 1, start.dayOfMonth).apply {
+                        setButton(android.content.DialogInterface.BUTTON_NEUTRAL, getString(dev.caraalink.R.string.car_date_clear)) { _, _ ->
+                            AppSettings.setCarDate(ctx, d, null)
+                            refresh()
+                        }
+                    }.show()
+                    true
+                }
+            }
+        }
+
         /** The paired Bluetooth devices to pick the ELM327 adapter from. */
         @android.annotation.SuppressLint("MissingPermission")
         private fun fillObdDevices() {
@@ -153,6 +190,7 @@ class SettingsActivity : AppCompatActivity() {
             fillObdDevices()
             refreshCodes()
             refreshService()
+            setupCarDates()
             findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
             findPreference<Preference>("trips_history")?.setOnPreferenceClickListener {
                 startActivity(android.content.Intent(requireContext(), dev.caraalink.road.TripsActivity::class.java))

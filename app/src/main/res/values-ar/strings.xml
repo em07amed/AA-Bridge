@@ -236,4 +236,21 @@
     <string name="rest_title">تنبيه الاستراحة</string>
     <string name="rest_summary">بعد ساعتين سواقة، وبعدها كل ساعة، لحد ما تقف ربع ساعة.</string>
     <string name="rest_say">انت سايق بقالك %1$d ساعة. خد استراحة.</string>
+    <string name="car_dates_title">تذكير العربية</string>
+    <string name="car_date_license">تجديد رخصة العربية</string>
+    <string name="car_date_insurance">تجديد التأمين</string>
+    <string name="car_date_inspection">الفحص</string>
+    <string name="car_date_wash">غسيل العربية</string>
+    <string name="car_date_unset">دوس واختار التاريخ. هيفكّرك قبلها بأسبوع.</string>
+    <string name="car_date_set">%1$s • %2$s</string>
+    <string name="car_date_in">بعد %1$d يوم</string>
+    <string name="car_date_today_short">النهارده</string>
+    <string name="car_date_ago">من %1$d يوم</string>
+    <string name="car_date_clear">امسح</string>
+    <string name="car_date_say_soon">%1$s بعد %2$d يوم.</string>
+    <string name="car_date_say_today">%1$s النهارده.</string>
+    <string name="car_date_say_past">%1$s فات ميعاده من %2$d يوم.</string>
+    <string name="car_date_line_soon">%1$s: بعد %2$d يوم</string>
+    <string name="car_date_line_today">%1$s: النهارده</string>
+    <string name="car_date_line_past">%1$s: متأخر %2$d يوم</string>
 </resources>
