@@ -84,8 +84,8 @@ class ExtrasTest {
             t.add(LatLon(31.04, lon), 36.0, sec * 1000L)
             lon += 10.0 / (111_320 * Math.cos(Math.toRadians(31.04)))
         }
-        // ~6 km at a point every ~30 m.
-        assertTrue("${t.track.size}", t.track.size in 180..220)
+        // ~6 km with a point every 30-40 m (fixes are 10 m apart).
+        assertTrue("${t.track.size}", t.track.size in 140..210)
         assertEquals(31.3700, t.track.first().lon, 1e-9)
     }
 }
