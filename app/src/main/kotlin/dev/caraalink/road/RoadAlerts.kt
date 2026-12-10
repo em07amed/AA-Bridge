@@ -174,6 +174,7 @@ object RoadAlerts {
     private var next: CameraAhead? = null
     private var nextBump: CameraAhead? = null
     private var trip: Trip? = null
+    private val rest = RestClock()
     private var tripCard: String? = null
     private var fuelAt = 0L
     private var hotSaid = false
@@ -517,6 +518,9 @@ object RoadAlerts {
             oilReminder(now)
         }
         checkPrayer(at, now)
+        if (rest.tick(now, kmh > 8) && AppSettings.restReminder(app ?: return)) {
+            say(vs(R.string.rest_say, (rest.drivenMs / 3_600_000.0).roundToInt()))
+        }
         if (kmh >= 2) trip?.add(at, kmh, now)
         val obd = ObdLink.latest
         val lph = obd.lph
@@ -631,7 +635,7 @@ object RoadAlerts {
         OilChange.addDriven(ctx, t.meters)
         val cost = TripStats.cost(t.litres, AppSettings.fuelPrice(ctx))
         if (t.worthSummary) runCatching {
-            TripLog.add(ctx, TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost), t.track)
+            TripLog.add(ctx, TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost))
         }.onFailure { logger?.log("trip log failed: $it") }
         logger?.log("trip done: ${t.meters.roundToInt()} m, ${t.minutes} min, max ${t.maxKmh.roundToInt()}, over ${t.overCount}")
         if (!t.worthSummary || !AppSettings.roadTripSummary(ctx)) return

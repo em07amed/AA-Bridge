@@ -76,16 +76,25 @@ class ExtrasTest {
         assertEquals("🌙", Sky.CLEAR.emoji(false))
     }
 
+
     @Test
-    fun tripKeepsAThinnedRoute() {
-        val t = Trip(0)
-        var lon = 31.3700
-        for (sec in 0 until 600) { // 10 minutes at ~36 km/h: ~10 m per fix
-            t.add(LatLon(31.04, lon), 36.0, sec * 1000L)
-            lon += 10.0 / (111_320 * Math.cos(Math.toRadians(31.04)))
+    fun restAfterTwoHoursThenEveryHourUntilABreak() {
+        val c = RestClock()
+        val min = 60_000L
+        var said = mutableListOf<Long>()
+        fun drive(from: Long, to: Long, moving: Boolean) {
+            var t = from
+            while (t < to) { if (c.tick(t, moving)) said += t / min; t += 10_000 }
         }
-        // ~6 km with a point every 30-40 m (fixes are 10 m apart).
-        assertTrue("${t.track.size}", t.track.size in 140..210)
-        assertEquals(31.3700, t.track.first().lon, 1e-9)
+        drive(0, 110 * min, true)
+        drive(110 * min, 115 * min, false)     // a 5-minute stop doesn't count as a break
+        drive(115 * min, 190 * min, true)
+        assertEquals(listOf(120L, 180L), said)
+        drive(190 * min, 210 * min, false)     // a 20-minute break starts again
+        said = mutableListOf()
+        drive(210 * min, 320 * min, true)
+        assertEquals(emptyList<Long>(), said)
+        drive(320 * min, 335 * min, true)
+        assertEquals(listOf(330L), said)
     }
 }

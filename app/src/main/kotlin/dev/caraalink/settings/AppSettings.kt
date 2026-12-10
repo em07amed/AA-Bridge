@@ -242,6 +242,10 @@ object AppSettings {
         prefs(context).edit().putString("service_last_oil", km.toLong().toString()).apply()
     }
 
+    /** "Two hours of driving: take a break" (then every hour) until a 15-minute stop. */
+    fun restReminder(context: Context): Boolean =
+        prefs(context).getBoolean("rest_reminder", true)
+
     /** Next prayer and its time next to the temperature and city. */
     fun prayerOnScreen(context: Context): Boolean =
         prefs(context).getBoolean("prayer_on_screen", true)

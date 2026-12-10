@@ -18,9 +18,6 @@ class Trip(val startedAt: Long) {
         private set
     private var prev: LatLon? = null
 
-    /** The route, thinned to a point every ~30 m (at most [MAX_TRACK]), for the map in the trip history. */
-    val track = ArrayList<LatLon>()
-
     /** A GPS fix while the trip runs. Jumps (a fix after a tunnel, a bad fix) are not counted as driven. */
     fun add(at: LatLon, kmh: Double, now: Long) {
         val p = prev
@@ -32,15 +29,7 @@ class Trip(val startedAt: Long) {
         }
         prev = at
         endedAt = now
-        val lastPoint = track.lastOrNull()
-        if (lastPoint == null || RoadMath.distanceM(lastPoint, at) >= 30) {
-            if (track.size >= MAX_TRACK) {
-                // Keep every other point so a long drive still fits.
-                val half = track.filterIndexed { i, _ -> i % 2 == 0 }
-                track.clear(); track.addAll(half)
-            }
-            track += at
-        }
+
         if (kmh > maxKmh) maxKmh = kmh
     }
 
@@ -66,7 +55,6 @@ class Trip(val startedAt: Long) {
     val worthSummary: Boolean get() = meters >= 500
 
     companion object {
-        const val MAX_TRACK = 3000
 
         /** "12.4" km, one decimal under 100 km. */
         fun km(meters: Double): String {

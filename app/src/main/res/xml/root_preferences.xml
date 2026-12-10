@@ -147,6 +147,11 @@
             android:summary="@string/road_trip_summary_summary"
             android:defaultValue="true" />
         <SwitchPreferenceCompat
+            android:key="rest_reminder"
+            android:title="@string/rest_title"
+            android:summary="@string/rest_summary"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
             android:key="prayer_on_screen"
             android:title="@string/prayer_on_screen_title"
             android:summary="@string/prayer_on_screen_summary"

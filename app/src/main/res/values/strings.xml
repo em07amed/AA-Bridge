@@ -218,7 +218,7 @@
     <string name="service_status_unset">Enter the odometer and the last oil change.</string>
     <string name="service_oil_done_toast">Oil change saved at %1$s km</string>
     <string name="trips_title">Trip history</string>
-    <string name="trips_summary">Every drive with its route on a map, and monthly distance, fuel and cost.</string>
+    <string name="trips_summary">Every drive, with monthly distance, fuel and cost. Long-press or tap 🗑 to delete one.</string>
     <string name="trips_empty">No drives yet. Each drive over half a kilometre is saved here.</string>
     <string name="trips_month">%1$d drives • %2$s km • %3$s L • %4$d EGP</string>
     <string name="trips_row">%1$s km • %2$s min • top %3$d km/h • over %4$d×</string>
@@ -253,7 +253,7 @@
     <string name="sky_storm">Thunderstorm</string>
     <string name="trips_delete">Delete trip</string>
     <string name="trips_delete_confirm">Delete the drive of %1$s?</string>
-    <string name="trips_no_route">No route was saved for this drive.</string>
-    <string name="trips_start">Start</string>
-    <string name="trips_end">End</string>
+    <string name="rest_title">Rest reminder</string>
+    <string name="rest_summary">After two hours of driving, then every hour, until you stop for 15 minutes.</string>
+    <string name="rest_say">You have been driving for %1$d hours. Take a break.</string>
 </resources>
