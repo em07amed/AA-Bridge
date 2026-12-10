@@ -1,21 +1,21 @@
 ## الجديد في النسخة دي
 
-**🚦 علامة الحد والطقس في الشريط**
-- علامة الحد بقت في الشريط الأسود فوق، بنفس الدايرة: أخضر لو في الحد، برتقالي لو عدّيته، وأحمر لو عدّيته بكتير، ورمادي "؟" لو الحد مش معروف.
-- دوس على الشريط وقول الحد أو "رادار" أو "مطب". ودوس مطوّل عشان تكتم الصوت، و🔇 بيظهر جنب العلامة.
-- حالة الطقس بقت جنب الحرارة: ☀️ صافي، ⛅ غائم جزئياً، 🌧️ مطر، 🌫️ شبورة، وغيرهم.
-- ترتيب الشريط اتظبط من اليمين: علامة الحد، الطقس، المدينة، الصلاة، الحرارة، الفولت، البنزين. ومبقاش بيتلخبط لما يكون فيه كلام عربي وإنجليزي مع بعض.
-- عدد لفات المكنة اتشال.
-- اسم الصلاة بقى بالعربي دايماً، حتى لو لغة الموبايل إنجليزي.
-- التاريخ الهجري بقى جنب ميعاد الصلاة، مثلاً "29 جمادى الآخرة".
-- حرارة المكنة بقت رقم بس من غير "❄ … → 80°"، عشان توفّر مساحة. تنبيه الصوت وهي باردة لسه شغال.
+**🗺️ كل مشوار على الخريطة**
+- في "سجل المشاوير"، دوس على أي مشوار وهتشوف الطريق اللي مشيته مرسوم على الخريطة، وعليه البداية والنهاية، وتحتهم أرقام المشوار.
+- الطريق بيتسجّل للمشاوير الجديدة بس، من النسخة دي.
+
+**🗑️ مسح المشوار**
+- من صفحة المشوار دوس "امسح المشوار"، أو دوس مطوّل على المشوار في القايمة.
+
+**⚙ عدد اللفات رجع** في الشريط.
+
+**🌡 المكنة بتتعتبر سخنت عند 65°** بدل 80°، و"المكنة سخنت. تقدر تسوق عادي" بقت تتقال عند 65°.
 
 ---
 
 ## What's new
 
-- **Limit sign and weather in the top strip:** the limit sign moved into the strip (green / orange / red ring, grey "?" when unknown). Tap the strip to say a limit, "radar" or "bump"; long-press to mute. The sky (clear, cloudy, rain, fog...) shows next to the temperature.
-- **Fixed strip order** (limit, weather, city, prayer, engine temperature, volts, fuel), no longer scrambled by mixed Arabic and Latin text. RPM removed.
-- **Prayer names always in Arabic** on the strip.
-- **Hijri date** after the prayer time.
-- **Engine temperature as a plain number** (no cold-engine "→ 80°" part) to save space.
+- **Route map for each drive:** tap a drive in the trip history to see its route on an OpenStreetMap map with start and end. Routes are kept for drives from this version on.
+- **Delete a drive** from its page, or long-press it in the list.
+- **RPM is back** in the strip.
+- **Warm at 65 °C** instead of 80 °C for the "engine warm" message.

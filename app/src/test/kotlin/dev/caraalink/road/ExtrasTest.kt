@@ -75,4 +75,17 @@ class ExtrasTest {
         assertEquals(Sky.STORM, Sky.of(95))
         assertEquals("🌙", Sky.CLEAR.emoji(false))
     }
+
+    @Test
+    fun tripKeepsAThinnedRoute() {
+        val t = Trip(0)
+        var lon = 31.3700
+        for (sec in 0 until 600) { // 10 minutes at ~36 km/h: ~10 m per fix
+            t.add(LatLon(31.04, lon), 36.0, sec * 1000L)
+            lon += 10.0 / (111_320 * Math.cos(Math.toRadians(31.04)))
+        }
+        // ~6 km at a point every ~30 m.
+        assertTrue("${t.track.size}", t.track.size in 180..220)
+        assertEquals(31.3700, t.track.first().lon, 1e-9)
+    }
 }

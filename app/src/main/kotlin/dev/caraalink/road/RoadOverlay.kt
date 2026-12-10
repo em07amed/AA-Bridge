@@ -200,6 +200,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         o?.coolantC?.roundToInt()?.let { t -> parts += "🌡 $t°" to (if (s.engineHot) WARN else Color.WHITE) }
         o?.volts?.let { parts += ("🔋 " + String.format(Locale.US, "%.1f", it) + "V") to (if (s.lowVolts) WARN else Color.WHITE) }
         s.fuelL100?.let { parts += ("⛽ " + String.format(Locale.US, "%.1f", it)) to Color.WHITE }
+        o?.rpm?.let { parts += "⚙ ${it.roundToInt()}" to Color.WHITE }
         // OBD on but no readings: say why, so it isn't silently missing.
         if (o == null) s.obdProblem?.let { parts += ("🔧 " + context.getString(it)) to Color.WHITE }
 

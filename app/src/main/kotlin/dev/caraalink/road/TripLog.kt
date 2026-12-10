@@ -15,11 +15,40 @@ object TripLog {
 
     private fun file(ctx: Context) = File(ctx.filesDir, "trips.json")
 
+    private fun tracks(ctx: Context) = File(ctx.filesDir, "tracks").apply { mkdirs() }
+
+    private fun trackFile(ctx: Context, start: Long) = File(tracks(ctx), "$start.json")
+
     @Synchronized
-    fun add(ctx: Context, r: TripRecord) {
+    fun add(ctx: Context, r: TripRecord, track: List<LatLon> = emptyList()) {
+        if (track.size >= 2) runCatching {
+            // Flat [lat, lon, lat, lon, ...] in 1e-5 degrees (about a metre).
+            val arr = JSONArray()
+            for (p in track) { arr.put(Math.round(p.lat * 1e5)); arr.put(Math.round(p.lon * 1e5)) }
+            trackFile(ctx, r.start).writeText(arr.toString())
+        }
         val all = load(ctx).toMutableList()
         all += r
+        save(ctx, all)
+    }
+
+    /** The route of the drive that started at [start], or empty when none was kept. */
+    fun track(ctx: Context, start: Long): List<LatLon> = runCatching {
+        val arr = JSONArray(trackFile(ctx, start).readText())
+        List(arr.length() / 2) { i -> LatLon(arr.getLong(i * 2) / 1e5, arr.getLong(i * 2 + 1) / 1e5) }
+    }.getOrDefault(emptyList())
+
+    @Synchronized
+    fun remove(ctx: Context, start: Long) {
+        save(ctx, load(ctx).filter { it.start != start })
+        trackFile(ctx, start).delete()
+    }
+
+    private fun save(ctx: Context, all: List<TripRecord>) {
         val keep = all.takeLast(MAX)
+        // Routes of drives that fell off the end of the history go too.
+        val kept = keep.map { it.start }.toSet()
+        tracks(ctx).listFiles()?.forEach { f -> if (f.nameWithoutExtension.toLongOrNull() !in kept) f.delete() }
         val arr = JSONArray()
         for (t in keep) arr.put(
             JSONObject()
@@ -51,6 +80,7 @@ object TripLog {
     @Synchronized
     fun clear(ctx: Context) {
         file(ctx).delete()
+        tracks(ctx).deleteRecursively()
     }
 }
 

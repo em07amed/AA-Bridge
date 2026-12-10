@@ -218,7 +218,7 @@
     <string name="service_status_unset">Enter the odometer and the last oil change.</string>
     <string name="service_oil_done_toast">Oil change saved at %1$s km</string>
     <string name="trips_title">Trip history</string>
-    <string name="trips_summary">Every drive, with monthly distance, fuel and cost.</string>
+    <string name="trips_summary">Every drive with its route on a map, and monthly distance, fuel and cost.</string>
     <string name="trips_empty">No drives yet. Each drive over half a kilometre is saved here.</string>
     <string name="trips_month">%1$d drives • %2$s km • %3$s L • %4$d EGP</string>
     <string name="trips_row">%1$s km • %2$s min • top %3$d km/h • over %4$d×</string>
@@ -241,7 +241,7 @@
     <string name="obd_problem_bt_off">OBD: Bluetooth is off</string>
     <string name="obd_problem_no_adapter">OBD: adapter not answering (Saga OBD open?)</string>
     <string name="obd_problem_no_ecu">OBD: the car isn\'t answering</string>
-    <string name="obd_say_cold">The engine is cold, %1$d degrees. Drive off gently and keep the revs under 2500 until it reaches 80.</string>
+    <string name="obd_say_cold">The engine is cold, %1$d degrees. Drive off gently and keep the revs under 2500 until it reaches 65.</string>
     <string name="obd_say_warm">The engine is warm. Drive normally.</string>
     <string name="sky_clear">Clear</string>
     <string name="sky_partly">Partly cloudy</string>
@@ -251,4 +251,9 @@
     <string name="sky_rain">Rain</string>
     <string name="sky_snow">Snow</string>
     <string name="sky_storm">Thunderstorm</string>
+    <string name="trips_delete">Delete trip</string>
+    <string name="trips_delete_confirm">Delete the drive of %1$s?</string>
+    <string name="trips_no_route">No route was saved for this drive.</string>
+    <string name="trips_start">Start</string>
+    <string name="trips_end">End</string>
 </resources>

@@ -11,3 +11,7 @@
 # The app does not use reflection, serialization or JNI; Android components in
 # the manifest and AndroidX fragments/preferences are kept by the rules AAPT
 # and the libraries supply.
+
+# osmdroid (trip history map) loads tile sources and its views by name.
+-keep class org.osmdroid.** { *; }
+-dontwarn org.osmdroid.**

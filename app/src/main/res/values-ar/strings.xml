@@ -198,7 +198,7 @@
     <string name="service_status_unset">اكتب العداد وآخر تغيير زيت.</string>
     <string name="service_oil_done_toast">اتسجّل تغيير الزيت عند %1$s كم</string>
     <string name="trips_title">سجل المشاوير</string>
-    <string name="trips_summary">كل المشاوير، ومجموع الكيلومترات والبنزين والتكلفة في الشهر.</string>
+    <string name="trips_summary">كل المشاوير وطريق كل مشوار على الخريطة، ومجموع الكيلومترات والبنزين والتكلفة في الشهر.</string>
     <string name="trips_empty">لسه مفيش مشاوير. كل مشوار أكتر من نص كيلو بيتسجّل هنا.</string>
     <string name="trips_month">%1$d مشوار • %2$s كم • %3$s لتر • %4$d ج</string>
     <string name="trips_row">%1$s كم • %2$s د • أعلى سرعة %3$d • عدّيت الحد %4$d</string>
@@ -221,7 +221,7 @@
     <string name="obd_problem_bt_off">OBD: البلوتوث مقفول</string>
     <string name="obd_problem_no_adapter">OBD: الجهاز مش بيرد (Saga OBD مفتوح؟)</string>
     <string name="obd_problem_no_ecu">OBD: العربية مش بترد</string>
-    <string name="obd_say_cold">المكنة باردة، %1$d درجة. اتحرك بهدوء ومتعلّيش اللفات عن 2500 لحد ما توصل 80.</string>
+    <string name="obd_say_cold">المكنة باردة، %1$d درجة. اتحرك بهدوء ومتعلّيش اللفات عن 2500 لحد ما توصل 65.</string>
     <string name="obd_say_warm">المكنة سخنت. تقدر تسوق عادي.</string>
     <string name="sky_clear">صافي</string>
     <string name="sky_partly">غائم جزئياً</string>
@@ -231,4 +231,9 @@
     <string name="sky_rain">مطر</string>
     <string name="sky_snow">تلج</string>
     <string name="sky_storm">عاصفة رعدية</string>
+    <string name="trips_delete">امسح المشوار</string>
+    <string name="trips_delete_confirm">تمسح مشوار %1$s؟</string>
+    <string name="trips_no_route">المشوار ده متسجّلش معاه طريق.</string>
+    <string name="trips_start">البداية</string>
+    <string name="trips_end">النهاية</string>
 </resources>

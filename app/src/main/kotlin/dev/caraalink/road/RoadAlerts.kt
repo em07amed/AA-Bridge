@@ -180,6 +180,8 @@ object RoadAlerts {
     private var codesSaid: List<String> = emptyList()
     /** Cold start: told to drive gently, then told once it is warm. */
     private var coldSaid = false
+    /** Warm enough to drive normally (the engine reaches its running temperature soon after). */
+    private val WARM_C = 65
     private var warmSaid = false
     private var prayerText: String? = null
     private var prayerAt = 0L
@@ -537,7 +539,7 @@ object RoadAlerts {
         if (c != null && c < 50 && !coldSaid) {
             coldSaid = true
             say(vs(R.string.obd_say_cold, c.roundToInt()))
-        } else if (c != null && c >= 80 && coldSaid && !warmSaid) {
+        } else if (c != null && c >= WARM_C && coldSaid && !warmSaid) {
             warmSaid = true
             say(vs(R.string.obd_say_warm))
         }
@@ -629,7 +631,7 @@ object RoadAlerts {
         OilChange.addDriven(ctx, t.meters)
         val cost = TripStats.cost(t.litres, AppSettings.fuelPrice(ctx))
         if (t.worthSummary) runCatching {
-            TripLog.add(ctx, TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost))
+            TripLog.add(ctx, TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost), t.track)
         }.onFailure { logger?.log("trip log failed: $it") }
         logger?.log("trip done: ${t.meters.roundToInt()} m, ${t.minutes} min, max ${t.maxKmh.roundToInt()}, over ${t.overCount}")
         if (!t.worthSummary || !AppSettings.roadTripSummary(ctx)) return
