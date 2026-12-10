@@ -34,6 +34,8 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
 
     private val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private val radar = label()
+    /** "Are you OK? Tap here" after a possible crash, with the seconds left. */
+    private val crashAsk = label()
     private val bump = label()
     private val note = label()
     /**
@@ -66,6 +68,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         val vertical = if (corner.startsWith("bottom")) Gravity.BOTTOM else Gravity.TOP
         val horizontal = if (left) Gravity.LEFT else Gravity.RIGHT
         column.gravity = horizontal
+        column.addView(crashAsk)
         column.addView(radar)
         column.addView(bump)
         column.addView(note)
@@ -123,6 +126,13 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         (column.layoutParams as LayoutParams).setMargins(m, if (columnAtTop) m + barHeight else m, m, m)
         column.requestLayout()
 
+        crashAsk.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 6f)
+        crashAsk.setPadding(gap * 3, gap * 2, gap * 3, gap * 2)
+        crashAsk.background = rounded(RED)
+        crashAsk.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            .apply { bottomMargin = gap }
+        crashAsk.setOnClickListener { RoadAlerts.cancelCrash() }
+
         // Same chip as the temperature and city.
         radar.setTextSize(TypedValue.COMPLEX_UNIT_PX, u * 4.5f)
         radar.setPadding(gap * 2, gap, gap * 2, gap)
@@ -152,6 +162,10 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     private fun render(s: RoadState) {
         last = s
 
+        val secs = s.crashSecs
+        crashAsk.visibility = if (secs != null) View.VISIBLE else View.GONE
+        if (secs != null) crashAsk.text = context.getString(R.string.crash_chip, secs)
+
         val cam = s.cameraM
         radar.visibility = if (cam != null && cam <= 1000) View.VISIBLE else View.GONE
         if (cam != null) {
@@ -177,7 +191,7 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         column.alpha = if (night) 0.8f else 1f
 
         column.visibility =
-            if (radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE ||
+            if (radar.visibility == View.VISIBLE || bump.visibility == View.VISIBLE || crashAsk.visibility == View.VISIBLE ||
                 note.visibility == View.VISIBLE
             ) View.VISIBLE
             else View.GONE

@@ -258,4 +258,26 @@
     <string name="fuel_say_low">البنزين قرب يخلص، فاضل %1$d في المية.</string>
     <string name="fuel_say_station">أقرب بنزينة: %1$s، بعد %2$s كيلو.</string>
     <string name="fuel_say_no_station">مفيش بنزينة قريبة متسجّلة.</string>
+    <string name="crash_title">كشف الحادثة</string>
+    <string name="crash_summary">لو حصلت خبطة جامدة جداً والعربية ماشية وبعدها وقفت، بيسألك \"انت كويس؟\" على شاشة العربية والموبايل. ولو مردّتش في 60 ثانية، بيبعت رسالة SMS فيها مكان العربية للرقم اللي تحت.</string>
+    <string name="crash_contact_title">الرقم اللي تتبعتله الرسالة</string>
+    <string name="crash_contact_unset">اكتب رقم الموبايل.</string>
+    <string name="crash_test_title">ابعت رسالة تجربة</string>
+    <string name="crash_test_summary">بيبعت للرقم ده رسالة مكتوب فيها إنها تجربة، عشان تتأكد إنها بتوصل.</string>
+    <string name="crash_test_confirm">تبعت رسالة تجربة لـ %1$s؟</string>
+    <string name="crash_test_sent">رسالة التجربة اتبعتت.</string>
+    <string name="crash_test_failed">معرفتش أبعت: اتأكد من الرقم ومن صلاحية الرسايل.</string>
+    <string name="crash_channel">كشف الحادثة</string>
+    <string name="crash_ask_title">انت كويس؟</string>
+    <string name="crash_ask_text">حصلت خبطة جامدة. دوس \"أنا كويس\"، وإلا هتتبعت رسالة بمكانك لـ %1$s بعد دقيقة.</string>
+    <string name="crash_ok">أنا كويس</string>
+    <string name="crash_chip">انت كويس؟ دوس هنا • %1$d</string>
+    <string name="crash_say_ask">حصلت خبطة جامدة. انت كويس؟ دوس على الشاشة، وإلا هتتبعت رسالة بعد دقيقة.</string>
+    <string name="crash_say_ok">تمام. مفيش رسالة اتبعتت.</string>
+    <string name="crash_say_sent">اتبعتت رسالة بمكانك.</string>
+    <string name="crash_sent_title">الرسالة اتبعتت</string>
+    <string name="crash_sent_text">مكانك اتبعت لـ %1$s.</string>
+    <string name="crash_sms">Drive Bridge: العربية ممكن تكون عملت حادثة الساعة %1$s والسواق مردّش. المكان: %2$s</string>
+    <string name="crash_sms_test">Drive Bridge (تجربة، مفيش حادثة): دي شكل رسالة الحادثة، اتبعتت الساعة %1$s. المكان: %2$s</string>
+    <string name="crash_sms_no_location">المكان مش معروف</string>
 </resources>

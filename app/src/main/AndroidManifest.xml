@@ -7,6 +7,8 @@
     <uses-feature android:name="android.hardware.usb.accessory" android:required="true" />
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Crash detection: the message to the driver's chosen number (off until they turn it on). -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
@@ -64,6 +66,14 @@
                 android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
                 android:resource="@xml/accessory_filter" />
         </activity>
+
+        <receiver
+            android:name=".road.CrashOkReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="dev.caraalink.CRASH_OK" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".road.TripsActivity"

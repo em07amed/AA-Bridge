@@ -113,4 +113,26 @@ class ExtrasTest {
         assertEquals(java.time.LocalDate.of(2026, 12, 15), CarDate.parse("2026-12-15"))
         assertEquals(null, CarDate.parse("bad"))
     }
+
+    @Test
+    fun crashNeedsAJoltAtSpeedThenAStop() {
+        val c = CrashLogic()
+        c.onSpeed(0, 60.0)
+        c.onJolt(500, 6.0)
+        assertTrue(!c.onSpeed(1_000, 30.0))
+        assertTrue(c.onSpeed(3_000, 2.0))            // stopped 2.5 s after the impact
+        // Hard braking: under 1 g, no crash.
+        val b = CrashLogic()
+        b.onSpeed(0, 80.0); b.onJolt(100, 0.9)
+        assertTrue(!b.onSpeed(4_000, 0.0))
+        // A phone dropped while parked: big jolt, no speed.
+        val d = CrashLogic()
+        d.onSpeed(0, 0.0); d.onJolt(100, 8.0)
+        assertTrue(!d.onSpeed(1_000, 0.0))
+        // A pothole at speed and driving on: no stop within 10 s.
+        val e = CrashLogic()
+        e.onSpeed(0, 70.0); e.onJolt(100, 4.5)
+        for (t in 1..12) assertTrue(!e.onSpeed(t * 1_000L, 65.0))
+        assertTrue(!e.onSpeed(13_000, 0.0))
+    }
 }

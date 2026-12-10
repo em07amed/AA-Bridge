@@ -249,6 +249,11 @@ object AppSettings {
         prefs(context).edit().apply { if (date == null) remove(d.key) else putString(d.key, date.toString()) }.apply()
     }
 
+    /** Crash detection: off until the driver turns it on and gives a number. */
+    fun crashDetect(context: Context): Boolean = prefs(context).getBoolean("crash_detect", false)
+
+    fun crashContact(context: Context): String? = prefs(context).getString("crash_contact", null)?.trim()
+
     /** "Two hours of driving: take a break" (then every hour) until a 15-minute stop. */
     fun restReminder(context: Context): Boolean =
         prefs(context).getBoolean("rest_reminder", true)

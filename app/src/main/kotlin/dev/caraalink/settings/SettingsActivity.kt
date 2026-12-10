@@ -20,6 +20,49 @@ class SettingsActivity : AppCompatActivity() {
 
     class RootPreferenceFragment : PreferenceFragmentCompat() {
 
+        private val askSms = registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { }
+
+        private fun setupCrash() {
+            val ctx = requireContext()
+            findPreference<Preference>("crash_detect")?.setOnPreferenceChangeListener { _, on ->
+                if (on == true && ctx.checkSelfPermission(android.Manifest.permission.SEND_SMS) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) askSms.launch(android.Manifest.permission.SEND_SMS)
+                true
+            }
+            findPreference<androidx.preference.EditTextPreference>("crash_contact")?.apply {
+                setOnBindEditTextListener { it.inputType = android.text.InputType.TYPE_CLASS_PHONE }
+                summaryProvider = Preference.SummaryProvider<androidx.preference.EditTextPreference> { p ->
+                    p.text?.takeIf { it.isNotBlank() } ?: getString(dev.caraalink.R.string.crash_contact_unset)
+                }
+            }
+            findPreference<Preference>("crash_test")?.setOnPreferenceClickListener {
+                val number = AppSettings.crashContact(ctx)
+                if (number.isNullOrBlank()) {
+                    android.widget.Toast.makeText(ctx, dev.caraalink.R.string.crash_contact_unset, android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnPreferenceClickListener true
+                }
+                androidx.appcompat.app.AlertDialog.Builder(ctx)
+                    .setMessage(getString(dev.caraalink.R.string.crash_test_confirm, number))
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        if (ctx.checkSelfPermission(android.Manifest.permission.SEND_SMS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) { askSms.launch(android.Manifest.permission.SEND_SMS); return@setPositiveButton }
+                        val ok = dev.caraalink.road.CrashAlert.sendSms(ctx, null, test = true)
+                        android.widget.Toast.makeText(
+                            ctx,
+                            if (ok) dev.caraalink.R.string.crash_test_sent else dev.caraalink.R.string.crash_test_failed,
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+                true
+            }
+        }
+
         private val askBluetooth = registerForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
         ) { fillObdDevices() }
@@ -191,6 +234,7 @@ class SettingsActivity : AppCompatActivity() {
             refreshCodes()
             refreshService()
             setupCarDates()
+            setupCrash()
             findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
             findPreference<Preference>("trips_history")?.setOnPreferenceClickListener {
                 startActivity(android.content.Intent(requireContext(), dev.caraalink.road.TripsActivity::class.java))

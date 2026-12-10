@@ -66,6 +66,8 @@ data class RoadState(
     val bumpM: Int? = null,
     /** Summary of the drive just finished, shown while parked. */
     val trip: String? = null,
+    /** Seconds left to answer "are you OK?" after a possible crash. */
+    val crashSecs: Int? = null,
     /** Stood still for 30 s (the same state Android Auto is told). */
     val parked: Boolean = false,
     /** Engine readings from the OBD adapter, when one is connected. */
@@ -177,6 +179,8 @@ object RoadAlerts {
     private var nextBump: CameraAhead? = null
     private var trip: Trip? = null
     private val rest = RestClock()
+    private val crash = CrashLogic()
+    private var crashDeadline = 0L
     private var tripCard: String? = null
     private var fuelAt = 0L
     private var hotSaid = false
@@ -222,6 +226,7 @@ object RoadAlerts {
             retryAt.clear()
             loadFixes()
             startGps()
+            if (CrashAlert.ready(ctx)) CrashAlert.listen(ctx, h) { g -> crash.onJolt(System.currentTimeMillis(), g) }
             tick()
         }
         tts = TextToSpeech(ctx) { status -> h.post { onTtsInit(status) } }
@@ -241,6 +246,7 @@ object RoadAlerts {
         parked = null
         stillSince = 0L
         ObdLink.stop()
+        app?.let { CrashAlert.stopListening(it) }
         handler?.post {
             finishTrip()
             stopGps()
@@ -527,6 +533,7 @@ object RoadAlerts {
             carDatesReminder(now)
         }
         checkPrayer(at, now)
+        if (crash.onSpeed(now, kmh) && app?.let { CrashAlert.ready(it) } == true) startCrashCountdown(now)
         if (rest.tick(now, kmh > 8) && AppSettings.restReminder(app ?: return)) {
             say(vs(R.string.rest_say, (rest.drivenMs / 3_600_000.0).roundToInt()))
         }
@@ -572,6 +579,50 @@ object RoadAlerts {
         } else {
             lowVoltsSince = 0L
             if (v != null && v > 12.8) lowVoltsSaid = false
+        }
+    }
+
+    // ---------- crash ----------
+
+    private fun startCrashCountdown(now: Long) {
+        val ctx = app ?: return
+        if (crashDeadline != 0L) return
+        crashDeadline = now + CrashLogic.ANSWER_MS
+        logger?.log("crash: possible impact, asking")
+        say(vs(R.string.crash_say_ask))
+        CrashAlert.ask(ctx)
+        crashTick()
+    }
+
+    private fun crashTick() {
+        val h = handler ?: return
+        if (crashDeadline == 0L) return
+        val left = crashDeadline - System.currentTimeMillis()
+        if (left <= 0) {
+            crashDeadline = 0L
+            val ctx = app ?: return
+            val ok = CrashAlert.sendSms(ctx, last, test = false)
+            logger?.log("crash: no answer, SMS ${if (ok) "sent" else "failed"}")
+            if (ok) {
+                CrashAlert.sent(ctx)
+                say(vs(R.string.crash_say_sent))
+            }
+            publish()
+            return
+        }
+        publish()
+        h.postDelayed({ crashTick() }, 1_000)
+    }
+
+    /** "I'm OK": from the car screen or the phone notification. */
+    fun cancelCrash() {
+        handler?.post {
+            if (crashDeadline == 0L) return@post
+            crashDeadline = 0L
+            app?.let { CrashAlert.clear(it) }
+            logger?.log("crash: driver is OK")
+            say(vs(R.string.crash_say_ok))
+            publish()
         }
     }
 
@@ -1236,6 +1287,7 @@ object RoadAlerts {
             prayer = prayerText.takeIf { AppSettings.prayerOnScreen(ctx) },
             hijri = Hijri.today(System.currentTimeMillis()).takeIf { AppSettings.prayerOnScreen(ctx) },
             station = stationText,
+            crashSecs = if (crashDeadline != 0L) ((crashDeadline - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(0) else null,
             lowVolts = lowVoltsSince != 0L && System.currentTimeMillis() - lowVoltsSince >= 20_000,
             muted = muted,
             note = note?.takeIf { System.currentTimeMillis() < noteUntil },
