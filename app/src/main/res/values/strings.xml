@@ -501,4 +501,6 @@
     <string name="score_tip_accels">Most points lost for hard starts.</string>
     <string name="score_tip_top">Most points lost for a very high top speed.</string>
     <string name="score_in_summary"> • Score %1$d/100</string>
+    <string name="license_cam_hint">Fit the front of the licence inside the frame</string>
+    <string name="license_cam_denied">The camera is needed to scan the licence.</string>
 </resources>

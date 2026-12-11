@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only for the licence scan, asked when it is opened. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission
@@ -82,6 +85,11 @@
         <activity
             android:name=".road.MaintenanceActivity"
             android:label="@string/svc_title"
+            android:exported="false" />
+        <activity
+            android:name=".road.LicenseCameraActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.CarAALink"
             android:exported="false" />
         <activity
             android:name=".road.TripsActivity"

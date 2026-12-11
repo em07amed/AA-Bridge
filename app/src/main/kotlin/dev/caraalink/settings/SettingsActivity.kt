@@ -20,10 +20,13 @@ class SettingsActivity : AppCompatActivity() {
 
     class RootPreferenceFragment : PreferenceFragmentCompat() {
 
-        private var scanUri: android.net.Uri? = null
         private val takeLicence = registerForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.TakePicture(),
-        ) { ok -> scanUri?.let { if (ok) readLicence(it) } }
+            androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+        ) { r ->
+            if (r.resultCode == android.app.Activity.RESULT_OK) {
+                readLicence(android.net.Uri.fromFile(java.io.File(java.io.File(requireContext().cacheDir, "scan"), "licence.jpg")))
+            }
+        }
 
         /** "Scan the car licence": key check, camera, then Gemini, then a form to check before saving. */
         private fun setupLicense() {
@@ -49,11 +52,7 @@ class SettingsActivity : AppCompatActivity() {
                         .show()
                     return@setOnPreferenceClickListener true
                 }
-                val dir = java.io.File(ctx.cacheDir, "scan").apply { mkdirs() }
-                val file = java.io.File(dir, "licence.jpg")
-                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", file)
-                scanUri = uri
-                runCatching { takeLicence.launch(uri) }.onFailure {
+                runCatching { takeLicence.launch(Intent(ctx, dev.caraalink.road.LicenseCameraActivity::class.java)) }.onFailure {
                     android.widget.Toast.makeText(ctx, it.toString(), android.widget.Toast.LENGTH_LONG).show()
                 }
                 true

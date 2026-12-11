@@ -481,4 +481,6 @@
     <string name="score_tip_accels">أكتر نقط راحت على الانطلاق المفاجئ.</string>
     <string name="score_tip_top">أكتر نقط راحت على السرعة العالية جداً.</string>
     <string name="score_in_summary"> • التقييم %1$d/100</string>
+    <string name="license_cam_hint">خلّي وش الرخصة جوه الإطار</string>
+    <string name="license_cam_denied">محتاج الكاميرا عشان أصوّر الرخصة.</string>
 </resources>
