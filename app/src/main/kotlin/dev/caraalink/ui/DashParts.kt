@@ -163,10 +163,22 @@ fun DashLink(text: String, onClick: () -> Unit) {
     )
 }
 
-/** "Build 9" from the version name "alerts-build-9" (the full name stays in logs and About). */
+/** Build 55 was the first "1.0"; each build after it adds one to the minor number (56 is 1.1). */
+private const val FIRST_BUILD = 55
+
+/**
+ * The friendly version, "1.0", "1.1", …, from the version name "alerts-build-N". The build
+ * number itself stays in the version name (logs, update checks, release tags).
+ */
+fun friendlyVersion(versionName: String): String {
+    val n = versionName.substringAfterLast('-').toIntOrNull() ?: return versionName
+    return if (n >= FIRST_BUILD) "1.${n - FIRST_BUILD}" else "0.$n"
+}
+
+/** "Version 1.0" under the wordmark. */
 @Composable
 fun buildLabel(): String =
-    stringResource(R.string.build_label, dev.caraalink.BuildConfig.VERSION_NAME.substringAfterLast('-'))
+    stringResource(R.string.build_label, friendlyVersion(dev.caraalink.BuildConfig.VERSION_NAME))
 
 /** The author's name, under the wordmark and at the foot of Settings. */
 @Composable
