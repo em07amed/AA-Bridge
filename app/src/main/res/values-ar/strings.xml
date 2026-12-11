@@ -280,4 +280,7 @@
     <string name="crash_sms">Drive Bridge: العربية ممكن تكون عملت حادثة الساعة %1$s والسواق مردّش. المكان: %2$s</string>
     <string name="crash_sms_test">Drive Bridge (تجربة، مفيش حادثة): دي شكل رسالة الحادثة، اتبعتت الساعة %1$s. المكان: %2$s</string>
     <string name="crash_sms_no_location">المكان مش معروف</string>
+    <string name="trips_pick_day">📅 اختار يوم</string>
+    <string name="trips_all">عرض الكل</string>
+    <string name="trips_day_empty">مفيش مشاوير في اليوم ده.</string>
 </resources>

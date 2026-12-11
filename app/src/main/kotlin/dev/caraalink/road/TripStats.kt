@@ -29,6 +29,15 @@ object TripStats {
             }
     }
 
+    /** Drives that started on the day [year]-[month]-[day] (month 1-12) in [zone], newest first. */
+    fun onDay(trips: List<TripRecord>, year: Int, month: Int, day: Int, zone: java.util.TimeZone): List<TripRecord> {
+        val cal = Calendar.getInstance(zone)
+        return trips.filter {
+            cal.timeInMillis = it.start
+            cal.get(Calendar.YEAR) == year && cal.get(Calendar.MONTH) + 1 == month && cal.get(Calendar.DAY_OF_MONTH) == day
+        }.sortedByDescending { it.start }
+    }
+
     /** Pounds for [litres] at [pricePerLitre]. */
     fun cost(litres: Double, pricePerLitre: Double): Double = litres * pricePerLitre
 

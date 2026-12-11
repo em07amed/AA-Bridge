@@ -300,4 +300,7 @@
     <string name="crash_sms">Drive Bridge: the car may have had an accident at %1$s and the driver did not answer. Location: %2$s</string>
     <string name="crash_sms_test">Drive Bridge (TEST, no accident): this is how a crash message looks, sent at %1$s. Location: %2$s</string>
     <string name="crash_sms_no_location">location unknown</string>
+    <string name="trips_pick_day">📅 Pick a day</string>
+    <string name="trips_all">Show all</string>
+    <string name="trips_day_empty">No drives on this day.</string>
 </resources>

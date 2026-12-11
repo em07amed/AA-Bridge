@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import android.app.DatePickerDialog
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +44,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
 
-/** Every saved drive, grouped by month; long-press one or tap its 🗑 to delete it. */
+/** Every saved drive, grouped by month or filtered to one day; long-press one or tap its 🗑 to delete it. */
 class TripsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,7 +62,12 @@ private fun one(v: Double) = String.format(Locale.US, "%.1f", v)
 private fun Trips() {
     val ctx = LocalContext.current
     var version by remember { mutableStateOf(0) }
-    val months = remember(version) { TripStats.byMonth(TripLog.load(ctx), TimeZone.getDefault()) }
+    // The day picked in the filter (year, month 1-12, day), or null for every drive.
+    var day by remember { mutableStateOf<Triple<Int, Int, Int>?>(null) }
+    val all = remember(version) { TripLog.load(ctx) }
+    val months = remember(all) { TripStats.byMonth(all, TimeZone.getDefault()) }
+    val dayTrips = remember(all, day) { day?.let { (y, m, d) -> TripStats.onDay(all, y, m, d, TimeZone.getDefault()) } }
+    val dayName = remember { SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault()) }
     var deleting by remember { mutableStateOf<TripRecord?>(null) }
     val dayTime = remember { SimpleDateFormat("EEE d MMM • h:mm a", Locale.getDefault()) }
 
@@ -87,6 +94,34 @@ private fun Trips() {
         item {
             Text(stringResource(R.string.trips_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val c = Calendar.getInstance()
+                    day?.let { (y, m, d) -> c.set(y, m - 1, d) }
+                    DatePickerDialog(ctx, { _, y, m, d -> day = Triple(y, m + 1, d) },
+                        c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).apply {
+                        datePicker.maxDate = System.currentTimeMillis()
+                    }.show()
+                }) { Text(stringResource(R.string.trips_pick_day)) }
+                if (day != null) TextButton(onClick = { day = null }) { Text(stringResource(R.string.trips_all)) }
+            }
+        }
+        if (dayTrips != null) {
+            val (y, m, d) = day!!
+            item {
+                val cal = Calendar.getInstance().apply { set(y, m - 1, d) }
+                Column(Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+                    Text(dayName.format(cal.time), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (dayTrips.isEmpty()) Text(stringResource(R.string.trips_day_empty))
+                    else Text(
+                        stringResource(R.string.trips_month, dayTrips.size, Trip.km(dayTrips.sumOf { it.meters }),
+                            one(dayTrips.sumOf { it.litres }), dayTrips.sumOf { it.cost }.roundToInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            items(dayTrips) { t -> TripRow(t, dayTime, onDelete = { deleting = t }) }
+            return@LazyColumn
         }
         if (months.isEmpty()) item { Text(stringResource(R.string.trips_empty)) }
         for ((m, trips) in months) {
