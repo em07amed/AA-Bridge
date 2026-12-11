@@ -303,4 +303,19 @@
     <string name="trips_pick_day">📅 Pick a day</string>
     <string name="trips_all">Show all</string>
     <string name="trips_day_empty">No drives on this day.</string>
+    <string name="card_last_trip">Last drive</string>
+    <string name="card_this_month">This month</string>
+    <string name="card_km">km</string>
+    <string name="card_no_trips">No drives yet</string>
+    <string name="card_month_sub">%1$d drives • %2$d EGP</string>
+    <string name="card_oil">Oil change</string>
+    <string name="card_oil_sub">left</string>
+    <string name="card_oil_over">%1$d km over</string>
+    <string name="card_dates">Car dates</string>
+    <string name="card_days_left">%1$d days</string>
+    <string name="card_days_over">%1$d days late</string>
+    <string name="card_set_in_settings">Set it in settings</string>
+    <string name="card_obd_on">On</string>
+    <string name="card_obd_off">Off</string>
+    <string name="card_obd_hint">Coolant, battery and fuel readings</string>
 </resources>

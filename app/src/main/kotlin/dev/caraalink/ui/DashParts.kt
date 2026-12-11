@@ -59,7 +59,7 @@ fun Modifier.dashGlow(glow: Color): Modifier = background(Dash.Background).drawB
 
 /** The status ring: spins while searching, fills and breathes when connected, turns amber when it needs the driver. */
 @Composable
-fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier) {
+fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier = Modifier, diameter: androidx.compose.ui.unit.Dp = 176.dp) {
     val motion = rememberInfiniteTransition(label = "ring")
     val angle by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
     val breath by motion.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "breath")
@@ -69,7 +69,7 @@ fun StatusRing(mode: RingMode, icon: Painter, label: String, modifier: Modifier 
         RingMode.ALERT -> Dash.Amber
         else -> Dash.Teal
     }
-    Box(modifier.size(176.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(diameter), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val width = 11.dp.toPx()
             val inset = 14.dp.toPx()
@@ -103,7 +103,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
     val color = when (lamp) {
         Lamp.ON -> Dash.Teal
         Lamp.ALERT -> Dash.Amber
-        Lamp.OFF -> Color(0xFF34444A)
+        Lamp.OFF -> Color(0xFF39433C)
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -114,7 +114,7 @@ fun Telltale(icon: Painter, label: String, lamp: Lamp) {
         ) {
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
         }
-        Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF56656B) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+        Text(label.uppercase(), color = if (lamp == Lamp.OFF) Color(0xFF5A665E) else Dash.Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
     }
 }
 

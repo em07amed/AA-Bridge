@@ -189,10 +189,10 @@ class CarStatusPresentation(
 
     private companion object {
         // The phone's O21 dashboard palette (ui/theme/Theme.kt Dash).
-        val BACKGROUND = Color.parseColor("#0A0E12")
+        val BACKGROUND = Color.parseColor("#000000")
         val SURFACE = Color.parseColor("#121A20")
         val HIGHLIGHT = Color.parseColor("#0F2A2E")
-        val ACCENT = Color.parseColor("#5EEAD4")
+        val ACCENT = Color.parseColor("#4ADE80")
         val BRAND = Color.parseColor("#0D9488")
         val MUTED = Color.parseColor("#8AA3A8")
         val TEXT = Color.parseColor("#E8F1F2")

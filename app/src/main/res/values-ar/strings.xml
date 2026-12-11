@@ -283,4 +283,19 @@
     <string name="trips_pick_day">📅 اختار يوم</string>
     <string name="trips_all">عرض الكل</string>
     <string name="trips_day_empty">مفيش مشاوير في اليوم ده.</string>
+    <string name="card_last_trip">آخر مشوار</string>
+    <string name="card_this_month">الشهر ده</string>
+    <string name="card_km">كم</string>
+    <string name="card_no_trips">لسه مفيش مشاوير</string>
+    <string name="card_month_sub">%1$d مشوار • %2$d ج</string>
+    <string name="card_oil">تغيير الزيت</string>
+    <string name="card_oil_sub">فاضل</string>
+    <string name="card_oil_over">متأخر %1$d كم</string>
+    <string name="card_dates">مواعيد العربية</string>
+    <string name="card_days_left">بعد %1$d يوم</string>
+    <string name="card_days_over">متأخر %1$d يوم</string>
+    <string name="card_set_in_settings">حدده من الإعدادات</string>
+    <string name="card_obd_on">شغال</string>
+    <string name="card_obd_off">مقفول</string>
+    <string name="card_obd_hint">حرارة الموتور والبطارية والبنزين</string>
 </resources>
