@@ -198,16 +198,18 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * The strip, right to left: limit sign • "☀️ 13° صافي" • city • "🕌 العصر 2:35" • "🌡 84°" •
+     * The strip, right to left: limit sign • "☀️ 13°" • city • "🕌 2:35" • "🌡 84°" •
      * "🔋 13.1V" • "⛽ 5.7". Warnings are red.
      */
     private fun renderBar(s: RoadState) {
         val parts = ArrayList<Pair<String, Int>>()
-        listOfNotNull(s.weather?.substringBefore(' '), s.tempC?.let { "$it°" }, s.weather?.substringAfter(' ', "")?.takeIf { it.isNotEmpty() })
+        // Weather icon + temperature only; the sky word is dropped to save room.
+        listOfNotNull(s.weather?.substringBefore(' '), s.tempC?.let { "$it°" })
             .joinToString(" ").takeIf { it.isNotEmpty() }?.let { parts += it to Color.WHITE }
         s.city?.let { parts += it to Color.WHITE }
         // The next prayer right after the city.
-        s.prayer?.let { parts += "🕌 $it" to Color.WHITE }
+        // Icon + time only (the name is dropped to save room).
+        s.prayer?.let { parts += "🕌 ${it.substringAfterLast(' ')}" to Color.WHITE }
         s.hijri?.let { parts += it to Color.WHITE }
         val o = s.obd
         o?.codes?.firstOrNull()?.let { parts += ("⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "") to WARN }
