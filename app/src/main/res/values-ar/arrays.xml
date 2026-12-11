@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic labels for the lists; the values stay in values/arrays.xml. -->
+<resources>
+    <string-array name="resolution_mode_entries">
+        <item>زي الشاشة (تلقائي)</item>
+        <item>يدوي</item>
+    </string-array>
+    <string-array name="car_orientation_entries">
+        <item>تلقائي من العربية</item>
+        <item>عرضي (شاشة عريضة)</item>
+        <item>طولي (شاشة طويلة)</item>
+    </string-array>
+    <string-array name="aa_fill_mode_entries">
+        <item>ملاءمة (كله باين، حواف سودا)</item>
+        <item>ملء (الشاشة كلها، بيقص حتة صغيرة)</item>
+    </string-array>
+    <string-array name="aa_audio_route_entries">
+        <item>البلوتوث لو متوصل، وإلا الموبايل</item>
+        <item>مايك وسماعة الموبايل دايماً</item>
+        <item>الموبايل يشغّل الأغاني والتنبيهات بنفسه (على بلوتوث العربية)</item>
+    </string-array>
+    <string-array name="usb_role_entries">
+        <item>تلقائي (accessory)</item>
+        <item>accessory إجباري</item>
+        <item>host إجباري</item>
+    </string-array>
+</resources>

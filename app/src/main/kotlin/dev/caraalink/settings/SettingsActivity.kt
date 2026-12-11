@@ -328,6 +328,12 @@ class SettingsActivity : AppCompatActivity() {
             setupCarDates()
             setupLicense()
             setupCrash()
+            findPreference<androidx.preference.ListPreference>("app_language")?.setOnPreferenceChangeListener { _, v ->
+                // Saved first, then applied: the activity is recreated in the new language.
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().putString("app_language", v as String).commit()
+                AppSettings.applyLanguage(requireContext())
+                true
+            }
             findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
             findPreference<Preference>("obd_live")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), dev.caraalink.obd.ObdActivity::class.java)); true

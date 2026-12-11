@@ -329,4 +329,18 @@ object AppSettings {
     fun setObdDisplacement(context: Context, litres: Double) {
         prefs(context).edit().putString("obd_displacement", String.format(java.util.Locale.US, "%.3f", litres)).apply()
     }
+
+    /** "ar" (the default), "en", or "system" for the phone's language. */
+    fun appLanguage(context: Context): String = prefs(context).getString("app_language", "ar") ?: "ar"
+
+    /** Puts the app in its chosen language; a no-op when it already is. */
+    fun applyLanguage(context: Context) {
+        val want = when (val tag = appLanguage(context)) {
+            "system" -> androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+            else -> androidx.core.os.LocaleListCompat.forLanguageTags(tag)
+        }
+        if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags() != want.toLanguageTags()) {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(want)
+        }
+    }
 }
