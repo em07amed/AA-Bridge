@@ -77,4 +77,14 @@ class Elm327Test {
         t.addFuel(6.0, 60.0) // a 60 s gap: not guessed
         assertEquals(10.0, t.litresPer100!!, 0.5)
     }
+
+    @Test
+    fun decodesTheExtraReadings() {
+        assertEquals(50.0, Elm327.decode(Elm327.LOAD, intArrayOf(0x80))!!, 0.5)
+        assertEquals(10.0, Elm327.decode(Elm327.TIMING, intArrayOf(148))!!, 0.01)
+        assertEquals(600.0, Elm327.decode(Elm327.RUNTIME, intArrayOf(0x02, 0x58))!!, 0.01)
+        assertEquals(13.8, Elm327.decode(Elm327.ECU_VOLTS, intArrayOf(0x35, 0xE8))!!, 0.001)
+        assertEquals(25.0, Elm327.decode(Elm327.AMBIENT, intArrayOf(65))!!, 0.01)
+        assertEquals(101.0, Elm327.decode(Elm327.BARO, intArrayOf(101))!!, 0.01)
+    }
 }

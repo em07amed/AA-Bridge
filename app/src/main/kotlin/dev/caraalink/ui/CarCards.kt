@@ -127,7 +127,7 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
             if (obdOn) AppSettings.obdDevice(ctx) ?: " " else stringResource(R.string.card_obd_hint),
             Modifier.fillMaxWidth(),
             valueColor = if (obdOn) Dash.Teal else Dash.Muted,
-            onClick = onOpenSettings,
+            onClick = if (obdOn) ({ ctx.startActivity(Intent(ctx, dev.caraalink.obd.ObdActivity::class.java)) }) else onOpenSettings,
         )
     }
 }

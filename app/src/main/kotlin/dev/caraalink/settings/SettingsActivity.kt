@@ -329,6 +329,9 @@ class SettingsActivity : AppCompatActivity() {
             setupLicense()
             setupCrash()
             findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
+            findPreference<Preference>("obd_live")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), dev.caraalink.obd.ObdActivity::class.java)); true
+            }
             findPreference<Preference>("trips_history")?.setOnPreferenceClickListener {
                 startActivity(android.content.Intent(requireContext(), dev.caraalink.road.TripsActivity::class.java))
                 true

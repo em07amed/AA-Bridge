@@ -30,6 +30,10 @@ data class ObdReading(
     val mil: Boolean = false,
     /** Stored trouble codes ("P0301"), read about once a minute. */
     val codes: List<String> = emptyList(),
+    /** Every Mode 01 value read, by PID, in its usual unit. */
+    val values: Map<Int, Double> = emptyMap(),
+    /** PIDs the car says it supports. */
+    val supported: Set<Int> = emptySet(),
     val at: Long = 0,
 )
 
@@ -46,6 +50,9 @@ object ObdLink {
 
     @Volatile var latest = ObdReading()
         private set
+
+    /** The live readings screen is open: read every supported PID, not just the ones the strip needs. */
+    @Volatile var detailed = false
 
     /** Why there are no readings yet, as a string resource; null when connected or OBD is off. */
     @Volatile var problem: Int? = null
@@ -175,7 +182,8 @@ object ObdLink {
         while (running) {
             val started = System.currentTimeMillis()
             val slow = listOf(Elm327.COOLANT) + (if (Elm327.FUEL_LEVEL in supported) listOf(Elm327.FUEL_LEVEL) else emptyList())
-            val pids = if (cycle % 5 == 0) fast + slow else fast
+            val extra = if (detailed) Elm327.EXTRA.filter { it in supported && it !in fast && it !in slow } else emptyList()
+            val pids = (if (cycle % 5 == 0 || detailed) fast + slow else fast) + extra
             var answered = 0
             for (pid in pids) {
                 val r = io.ask("01%02X".format(pid))
@@ -213,6 +221,8 @@ object ObdLink {
                 fuelPct = values[Elm327.FUEL_LEVEL],
                 mil = mil,
                 codes = codes,
+                values = HashMap(values),
+                supported = supported,
                 at = System.currentTimeMillis(),
             )
             cycle++

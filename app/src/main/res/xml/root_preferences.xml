@@ -238,6 +238,11 @@
             android:summary="@string/obd_displacement_summary"
             android:defaultValue="1.332" />
         <Preference
+            android:key="obd_live"
+            android:dependency="obd_enabled"
+            android:title="@string/obd_live_title"
+            android:summary="@string/obd_live_summary" />
+        <Preference
             android:key="obd_codes"
             android:dependency="obd_enabled"
             android:title="@string/obd_codes_title" />

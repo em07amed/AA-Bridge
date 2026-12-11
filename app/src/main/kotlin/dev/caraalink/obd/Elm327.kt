@@ -18,6 +18,19 @@ object Elm327 {
     const val MAF = 0x10
     const val FUEL_RATE = 0x5E
     const val FUEL_LEVEL = 0x2F
+    const val LOAD = 0x04
+    const val TIMING = 0x0E
+    const val THROTTLE = 0x11
+    const val RUNTIME = 0x1F
+    const val DIST_MIL = 0x21
+    const val DIST_CLEARED = 0x31
+    const val BARO = 0x33
+    const val ECU_VOLTS = 0x42
+    const val AMBIENT = 0x46
+    const val OIL_TEMP = 0x5C
+
+    /** Read only while the live readings screen is open. */
+    val EXTRA = listOf(SPEED, LOAD, THROTTLE, IAT, MAP, MAF, TIMING, STFT1, LTFT1, BARO, AMBIENT, OIL_TEMP, ECU_VOLTS, RUNTIME, DIST_MIL, DIST_CLEARED)
 
     private val ERRORS = listOf(
         "NO DATA", "?", "STOPPED", "UNABLE TO CONNECT", "CAN ERROR", "BUS ERROR",
@@ -68,7 +81,12 @@ object Elm327 {
             RPM -> ab()?.div(4)
             MAF -> ab()?.div(100) // g/s
             FUEL_RATE -> ab()?.div(20) // L/h
-            FUEL_LEVEL -> a()?.let { it * 100 / 255 } // % of the tank
+            FUEL_LEVEL, LOAD, THROTTLE -> a()?.let { it * 100 / 255 } // %
+            TIMING -> a()?.let { it / 2 - 64 } // ° before TDC
+            RUNTIME, DIST_MIL, DIST_CLEARED -> ab() // s, km, km
+            BARO -> a() // kPa
+            ECU_VOLTS -> ab()?.div(1000) // V
+            AMBIENT, OIL_TEMP -> a()?.minus(40) // °C
             else -> null
         }
     }
