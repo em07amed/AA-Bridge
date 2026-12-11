@@ -1,19 +1,21 @@
-## الجديد في Version 1.6
+## الجديد في Version 1.7
 
-**🔧 سجل الصيانة**
-- من كارت 🛢 في الشاشة الرئيسية، أو الإعدادات ← الصيانة ← "سجل الصيانة".
-- اكتب بإيدك: العداد دلوقتي، آخر غيار زيت، والغيار الجاي (أو يتحسب لوحده كل 10,000 كم).
-- "🛢 غيّرت الزيت" يسجّل الغيار بالتاريخ والعداد والتكلفة.
-- صيانة جاية (فلتر، فرامل، بوجيهات، كاوتش، بطارية…) بميعاد أو كيلومتر وتكلفة متوقعة، وتذكير بالصوت لما تقرّب.
-- اللي اتعمل بتكلفته، ومجموع اللي صرفته السنة دي ومن الأول.
-- مدة الزيت بقت 10,000 كم.
+**⭐ تقييم السواقة**
+- كل مشوار بياخد درجة من 100: الوقت فوق السرعة المسموحة، تعدّي السرعة، الفرامل المفاجئة، الانطلاق المفاجئ، والسرعة العالية جداً.
+- الدرجة جنب كل مشوار، وفي تفاصيله نصيحة بأكتر حاجة خسّرتك نقط، وفي ملخص المشوار وكارت آخر مشوار.
 
-**🌙 كله غامق**
-- الرسايل واختيار التاريخ ما بقوش أبيض في أبيض لما الموبايل يكون على الوضع الفاتح.
+**📊 رسوم المشاوير**
+- في سجل المشاوير تاب "رسوم": يومي، أسبوعي، شهري.
+- المسافة، عدد المشاوير، وقت السواقة، تكلفة البنزين، ومتوسط التقييم.
+
+**📷 مسح الرخصة**
+- كاميرا بإطار على قد الرخصة، والصورة بتتقص عليه.
+- اتصلح خطأ "model not found": الأبلكيشن بيختار أحدث موديل Gemini متاح لوحده.
 
 ---
 
-## What's new in Version 1.6
+## What's new in Version 1.7
 
-- **Maintenance log:** type the oil change by hand (last, next, odometer), log done work and planned work with costs, yearly and total spend, voice reminder when planned work is near. Oil interval is now 10,000 km.
-- **Always dark:** no more white text on white dialogs when the phone is in light mode.
+- **Driver score** for every drive (time over the limit, speeding, hard stops and starts, top speed), with a tip.
+- **Trip charts:** daily, weekly and monthly distance, drives, driving time, fuel cost and average score.
+- **Licence scan:** a camera with a card-sized frame; fixed "model not found" by picking the newest available Gemini model.
