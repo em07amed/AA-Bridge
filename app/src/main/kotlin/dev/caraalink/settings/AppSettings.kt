@@ -224,6 +224,10 @@ object AppSettings {
         prefs(context).getString("obd_device", null)
 
     /** Pounds per litre of the driver's fuel (95-octane is 24 EGP since October 2026). */
+    fun setFuelPrice(context: Context, egp: Double) {
+        prefs(context).edit().putString("fuel_price", if (egp % 1 == 0.0) egp.toLong().toString() else egp.toString()).apply()
+    }
+
     fun fuelPrice(context: Context): Double =
         prefs(context).getString("fuel_price", null)?.toDoubleOrNull()?.takeIf { it > 0 } ?: 24.0
 

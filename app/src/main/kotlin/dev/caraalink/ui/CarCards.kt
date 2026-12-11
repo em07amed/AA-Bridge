@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -125,12 +126,15 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
             )
         }
         val car = remember(refresh) { AppSettings.license(ctx) }
+        var showCar by remember { mutableStateOf(false) }
+        if (showCar && car != null) MyCarDialog(car, onClose = { showCar = false; bump++ }, onOpenSettings = onOpenSettings)
         if (car != null) CarCard(
             "🚘 " + stringResource(R.string.card_my_car),
             car.plate.ifBlank { "—" },
-            car.carName(),
+            car.carName() + " • ⛽ " + stringResource(R.string.card_fuel_price, AppSettings.fuelPrice(ctx).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }),
             Modifier.fillMaxWidth(),
-            onClick = onOpenSettings,
+            trailing = { CarPicture(carColor(car.color)) },
+            onClick = { showCar = true },
         )
         CarCard(
             "🔌 OBD",
@@ -150,21 +154,123 @@ private fun CarCard(
     sub: String,
     modifier: Modifier,
     valueColor: Color = Dash.Text,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
-    Column(
+    Row(
         modifier
             .clip(RoundedCornerShape(16.dp))
             .background(Dash.Tile)
             .border(1.dp, Dash.TileBorder, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        Text(title, color = Dash.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
-        Text(value, color = valueColor, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(sub, color = Dash.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Dash.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Text(value, color = valueColor, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = Dash.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        trailing?.invoke()
     }
+}
+
+/** A colour for the car from the licence's colour words ("رمادي غامق" → dark grey). */
+private fun carColor(name: String): Color {
+    val base = listOf(
+        "أبيض" to 0xFFF3F4F6, "ابيض" to 0xFFF3F4F6, "أسود" to 0xFF1F2937, "اسود" to 0xFF1F2937,
+        "فضي" to 0xFFC0C4C8, "رمادي" to 0xFF9CA3AF, "أحمر" to 0xFFDC2626, "احمر" to 0xFFDC2626, "نبيتي" to 0xFF7F1D1D,
+        "أزرق" to 0xFF2563EB, "ازرق" to 0xFF2563EB, "كحلي" to 0xFF1E3A8A, "أخضر" to 0xFF16A34A, "اخضر" to 0xFF16A34A,
+        "بيج" to 0xFFD6C7A1, "بني" to 0xFF78350F, "ذهبي" to 0xFFCA8A04, "برتقالي" to 0xFFEA580C, "أصفر" to 0xFFFACC15, "اصفر" to 0xFFFACC15,
+        "white" to 0xFFF3F4F6, "black" to 0xFF1F2937, "silver" to 0xFFC0C4C8, "grey" to 0xFF9CA3AF, "gray" to 0xFF9CA3AF,
+        "red" to 0xFFDC2626, "blue" to 0xFF2563EB, "green" to 0xFF16A34A,
+    ).firstOrNull { name.contains(it.first, ignoreCase = true) }?.second ?: return Dash.Teal
+    val c = Color(base)
+    return when {
+        name.contains("غامق") || name.contains("dark", true) -> Color(c.red * 0.6f, c.green * 0.6f, c.blue * 0.6f)
+        name.contains("فاتح") || name.contains("light", true) -> Color(c.red + (1 - c.red) * 0.4f, c.green + (1 - c.green) * 0.4f, c.blue + (1 - c.blue) * 0.4f)
+        else -> c
+    }
+}
+
+/** A side view of a saloon in the car's own colour (not the maker's badge). */
+@Composable
+private fun CarPicture(color: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(width = 96.dp, height = 48.dp)) {
+        val w = size.width
+        val h = size.height
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.04f, h * 0.70f)
+            lineTo(w * 0.06f, h * 0.50f)
+            quadraticBezierTo(w * 0.10f, h * 0.44f, w * 0.24f, h * 0.42f)
+            lineTo(w * 0.36f, h * 0.20f)
+            quadraticBezierTo(w * 0.40f, h * 0.14f, w * 0.48f, h * 0.14f)
+            lineTo(w * 0.66f, h * 0.14f)
+            quadraticBezierTo(w * 0.72f, h * 0.15f, w * 0.76f, h * 0.22f)
+            lineTo(w * 0.86f, h * 0.42f)
+            quadraticBezierTo(w * 0.96f, h * 0.45f, w * 0.97f, h * 0.56f)
+            lineTo(w * 0.96f, h * 0.70f)
+            close()
+        }
+        drawPath(body, color)
+        // Windows.
+        val glass = Color(0xFF0B1220)
+        val win = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.29f, h * 0.42f); lineTo(w * 0.38f, h * 0.22f); lineTo(w * 0.55f, h * 0.22f); lineTo(w * 0.55f, h * 0.42f); close()
+            moveTo(w * 0.58f, h * 0.42f); lineTo(w * 0.58f, h * 0.22f); lineTo(w * 0.70f, h * 0.22f); lineTo(w * 0.79f, h * 0.42f); close()
+        }
+        drawPath(win, glass)
+        // Wheels.
+        for (x in listOf(0.24f, 0.78f)) {
+            drawCircle(Color(0xFF111111), h * 0.17f, androidx.compose.ui.geometry.Offset(w * x, h * 0.72f))
+            drawCircle(Color(0xFF9CA3AF), h * 0.08f, androidx.compose.ui.geometry.Offset(w * x, h * 0.72f))
+        }
+    }
+}
+
+/** The car's details from the licence, and the fuel price used for each drive's cost. */
+@Composable
+private fun MyCarDialog(car: dev.caraalink.road.LicenseInfo, onClose: () -> Unit, onOpenSettings: () -> Unit) {
+    val ctx = LocalContext.current
+    var price by remember { mutableStateOf(AppSettings.fuelPrice(ctx).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }) }
+    val rows = listOfNotNull(
+        car.plate.takeIf { it.isNotBlank() }?.let { R.string.license_plate to it },
+        car.carName().takeIf { it.isNotBlank() }?.let { R.string.license_model to it },
+        car.color.takeIf { it.isNotBlank() }?.let { R.string.license_color to it },
+        car.cc?.let { R.string.license_cc to it.toString() },
+        car.engineNo.takeIf { it.isNotBlank() }?.let { R.string.license_engine to it },
+        car.chassisNo.takeIf { it.isNotBlank() }?.let { R.string.license_chassis to it },
+        car.expires?.let { R.string.license_expires to it.toString() },
+        car.inspectionYear?.let { R.string.license_inspection to it.toString() },
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.card_my_car)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                CarPicture(carColor(car.color))
+                for ((k, v) in rows) Row {
+                    Text(stringResource(k), Modifier.weight(1f), fontSize = 13.sp, color = Dash.Muted)
+                    Text(v, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(6.dp))
+                androidx.compose.material3.OutlinedTextField(
+                    price, { price = it.filter { c -> c.isDigit() || c == '.' } }, singleLine = true,
+                    label = { Text(stringResource(R.string.fuel_price_title)) },
+                    supportingText = { Text(stringResource(R.string.fuel_price_note)) },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                price.toDoubleOrNull()?.takeIf { it > 0 }?.let { AppSettings.setFuelPrice(ctx, it) }
+                onClose()
+            }) { Text(stringResource(R.string.license_save)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { onClose(); onOpenSettings() }) { Text(stringResource(R.string.license_scan_title)) } },
+    )
 }
 
 /**

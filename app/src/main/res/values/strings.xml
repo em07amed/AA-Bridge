@@ -513,4 +513,6 @@
     <string name="renew_1m">In a month</string>
     <string name="renew_1y">In a year</string>
     <string name="renew_pick">Pick a date…</string>
+    <string name="card_fuel_price">%1$s EGP/L</string>
+    <string name="fuel_price_note">New drives use the new price.</string>
 </resources>

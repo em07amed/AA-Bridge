@@ -493,4 +493,6 @@
     <string name="renew_1m">بعد شهر</string>
     <string name="renew_1y">بعد سنة</string>
     <string name="renew_pick">اختار تاريخ…</string>
+    <string name="card_fuel_price">%1$s ج/لتر</string>
+    <string name="fuel_price_note">المشاوير الجاية بس هتتحسب بالسعر الجديد.</string>
 </resources>
