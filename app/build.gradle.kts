@@ -29,6 +29,8 @@ android {
         versionCode = 1000 + alertsBuild
         versionName = "alerts-build-$alertsBuild"
         buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
+        // The version shown to the driver ("Version 1.3"); bumped by hand with each release.
+        buildConfigField("String", "FRIENDLY_VERSION", "\"${rootProject.file("VERSION").readText().trim()}\"")
     }
 
     buildFeatures {

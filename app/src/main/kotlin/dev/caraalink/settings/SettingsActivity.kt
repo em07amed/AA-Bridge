@@ -20,6 +20,122 @@ class SettingsActivity : AppCompatActivity() {
 
     class RootPreferenceFragment : PreferenceFragmentCompat() {
 
+        private var scanUri: android.net.Uri? = null
+        private val takeLicence = registerForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.TakePicture(),
+        ) { ok -> scanUri?.let { if (ok) readLicence(it) } }
+
+        /** "Scan the car licence": key check, camera, then Gemini, then a form to check before saving. */
+        private fun setupLicense() {
+            val ctx = requireContext()
+            findPreference<androidx.preference.EditTextPreference>("gemini_key")?.apply {
+                setOnBindEditTextListener { it.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD }
+                summaryProvider = Preference.SummaryProvider<androidx.preference.EditTextPreference> { p ->
+                    if (p.text.isNullOrBlank()) getString(dev.caraalink.R.string.gemini_key_summary) else getString(dev.caraalink.R.string.gemini_key_set)
+                }
+            }
+            val scan = findPreference<Preference>("license_scan") ?: return
+            AppSettings.license(ctx)?.let { l ->
+                scan.summary = listOf(l.plate, l.carName()).filter { it.isNotBlank() }.joinToString(" • ")
+            }
+            scan.setOnPreferenceClickListener {
+                if (AppSettings.geminiKey(ctx) == null) {
+                    androidx.appcompat.app.AlertDialog.Builder(ctx)
+                        .setMessage(dev.caraalink.R.string.license_need_key)
+                        .setPositiveButton(dev.caraalink.R.string.license_get_key) { _, _ ->
+                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://aistudio.google.com/apikey")))
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                    return@setOnPreferenceClickListener true
+                }
+                val dir = java.io.File(ctx.cacheDir, "scan").apply { mkdirs() }
+                val file = java.io.File(dir, "licence.jpg")
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", file)
+                scanUri = uri
+                runCatching { takeLicence.launch(uri) }.onFailure {
+                    android.widget.Toast.makeText(ctx, it.toString(), android.widget.Toast.LENGTH_LONG).show()
+                }
+                true
+            }
+        }
+
+        private fun readLicence(uri: android.net.Uri) {
+            val ctx = requireContext()
+            val wait = androidx.appcompat.app.AlertDialog.Builder(ctx).setMessage(dev.caraalink.R.string.license_reading).setCancelable(false).show()
+            Thread {
+                val result = runCatching { dev.caraalink.road.LicenseScanner.read(ctx, uri, AppSettings.geminiKey(ctx)) }
+                // The photo is not kept.
+                java.io.File(java.io.File(ctx.cacheDir, "scan"), "licence.jpg").delete()
+                activity?.runOnUiThread {
+                    wait.dismiss()
+                    if (!isAdded) return@runOnUiThread
+                    result.onSuccess { reviewLicence(it) }.onFailure { e ->
+                        val msg = when ((e as? dev.caraalink.road.LicenseScanner.ScanError)?.reason) {
+                            dev.caraalink.road.LicenseScanner.ScanError.Reason.BAD_KEY -> getString(dev.caraalink.R.string.license_bad_key)
+                            dev.caraalink.road.LicenseScanner.ScanError.Reason.NOT_A_LICENCE -> getString(dev.caraalink.R.string.license_not_found)
+                            else -> getString(dev.caraalink.R.string.license_network) + "\n" + (e.message ?: "")
+                        }
+                        androidx.appcompat.app.AlertDialog.Builder(ctx).setMessage(msg).setPositiveButton(android.R.string.ok, null).show()
+                    }
+                }
+            }.start()
+        }
+
+        /** Every field the scan read, editable; Save keeps them and fills the licence date and engine size. */
+        private fun reviewLicence(l: dev.caraalink.road.LicenseInfo) {
+            val ctx = requireContext()
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            val form = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+            fun field(label: Int, value: String, numeric: Boolean = false): android.widget.EditText {
+                form.addView(android.widget.TextView(ctx).apply { setText(label); textSize = 12f; setPadding(0, pad / 2, 0, 0) })
+                return android.widget.EditText(ctx).apply {
+                    setText(value)
+                    if (numeric) inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                    form.addView(this)
+                }
+            }
+            val plate = field(dev.caraalink.R.string.license_plate, l.plate)
+            val make = field(dev.caraalink.R.string.license_make, l.make)
+            val model = field(dev.caraalink.R.string.license_model, l.model)
+            val year = field(dev.caraalink.R.string.license_year, l.year?.toString() ?: "", true)
+            val color = field(dev.caraalink.R.string.license_color, l.color)
+            val cc = field(dev.caraalink.R.string.license_cc, l.cc?.toString() ?: "", true)
+            val engine = field(dev.caraalink.R.string.license_engine, l.engineNo)
+            val chassis = field(dev.caraalink.R.string.license_chassis, l.chassisNo)
+            val expires = field(dev.caraalink.R.string.license_expires, l.expires?.toString() ?: "")
+            val inspection = field(dev.caraalink.R.string.license_inspection, l.inspectionYear?.toString() ?: "", true)
+            androidx.appcompat.app.AlertDialog.Builder(ctx)
+                .setTitle(dev.caraalink.R.string.license_check_title)
+                .setView(android.widget.ScrollView(ctx).apply { addView(form) })
+                .setPositiveButton(dev.caraalink.R.string.license_save) { _, _ ->
+                    val saved = l.copy(
+                        plate = plate.text.toString().trim(),
+                        make = make.text.toString().trim(),
+                        model = model.text.toString().trim(),
+                        year = year.text.toString().toIntOrNull(),
+                        color = color.text.toString().trim(),
+                        cc = dev.caraalink.road.LicenseInfo.number(cc.text.toString()),
+                        engineNo = engine.text.toString().trim(),
+                        chassisNo = chassis.text.toString().trim(),
+                        expires = dev.caraalink.road.LicenseInfo.date(expires.text.toString()),
+                        inspectionYear = inspection.text.toString().toIntOrNull(),
+                    )
+                    AppSettings.setLicense(ctx, saved)
+                    saved.expires?.let { AppSettings.setCarDate(ctx, dev.caraalink.road.CarDate.LICENSE, it) }
+                    saved.litres()?.let { litres ->
+                        AppSettings.setObdDisplacement(ctx, litres)
+                        findPreference<androidx.preference.EditTextPreference>("obd_displacement")?.text =
+                            String.format(java.util.Locale.US, "%.3f", litres)
+                    }
+                    setupCarDates()
+                    setupLicense()
+                    android.widget.Toast.makeText(ctx, dev.caraalink.R.string.license_saved, android.widget.Toast.LENGTH_LONG).show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
         private val askSms = registerForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
         ) { }
@@ -234,6 +350,7 @@ class SettingsActivity : AppCompatActivity() {
             refreshCodes()
             refreshService()
             setupCarDates()
+            setupLicense()
             setupCrash()
             findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
             findPreference<Preference>("trips_history")?.setOnPreferenceClickListener {

@@ -113,6 +113,14 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
                 onClick = onOpenSettings,
             )
         }
+        val car = remember(refresh) { AppSettings.license(ctx) }
+        if (car != null) CarCard(
+            "🚘 " + stringResource(R.string.card_my_car),
+            car.plate.ifBlank { "—" },
+            car.carName(),
+            Modifier.fillMaxWidth(),
+            onClick = onOpenSettings,
+        )
         CarCard(
             "🔌 OBD",
             stringResource(if (obdOn) R.string.card_obd_on else R.string.card_obd_off),

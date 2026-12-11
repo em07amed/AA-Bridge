@@ -268,6 +268,14 @@
             android:key="service_oil_done"
             android:title="@string/service_oil_done_title" />
         <Preference
+            android:key="license_scan"
+            android:title="@string/license_scan_title"
+            android:summary="@string/license_scan_summary" />
+        <EditTextPreference
+            android:key="gemini_key"
+            android:title="@string/gemini_key_title"
+            android:summary="@string/gemini_key_summary" />
+        <Preference
             android:key="remind_license"
             android:title="@string/car_date_license" />
         <Preference

@@ -292,4 +292,41 @@ object AppSettings {
     /** "top_right", "top_left", "bottom_right" or "bottom_left". */
     fun roadOverlayCorner(context: Context): String =
         prefs(context).getString("road_overlay_corner", "top_right") ?: "top_right"
+
+    /** The driver's Gemini API key, used only to read the car licence photo. */
+    fun geminiKey(context: Context): String? =
+        prefs(context).getString("gemini_key", null)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** The car's details from the licence, or null before a scan. */
+    fun license(context: Context): dev.caraalink.road.LicenseInfo? {
+        val raw = prefs(context).getString("car_license", null) ?: return null
+        return runCatching {
+            val o = org.json.JSONObject(raw)
+            fun s(k: String) = o.optString(k, "")
+            fun n(k: String) = if (o.has(k) && !o.isNull(k)) o.optInt(k) else null
+            dev.caraalink.road.LicenseInfo(
+                plate = s("plate"), make = s("make"), model = s("model"), year = n("year"), body = s("body"),
+                color = s("color"), cc = n("cc"), cylinders = n("cylinders"), fuel = s("fuel"),
+                engineNo = s("engine_no"), chassisNo = s("chassis_no"), trafficUnit = s("traffic_unit"),
+                issued = dev.caraalink.road.LicenseInfo.date(s("issued")),
+                expires = dev.caraalink.road.LicenseInfo.date(s("expires")),
+                inspectionYear = n("inspection_year"),
+            )
+        }.getOrNull()
+    }
+
+    fun setLicense(context: Context, l: dev.caraalink.road.LicenseInfo) {
+        val o = org.json.JSONObject()
+            .put("plate", l.plate).put("make", l.make).put("model", l.model).put("year", l.year ?: org.json.JSONObject.NULL)
+            .put("body", l.body).put("color", l.color).put("cc", l.cc ?: org.json.JSONObject.NULL)
+            .put("cylinders", l.cylinders ?: org.json.JSONObject.NULL).put("fuel", l.fuel)
+            .put("engine_no", l.engineNo).put("chassis_no", l.chassisNo).put("traffic_unit", l.trafficUnit)
+            .put("issued", l.issued?.toString() ?: "").put("expires", l.expires?.toString() ?: "")
+            .put("inspection_year", l.inspectionYear ?: org.json.JSONObject.NULL)
+        prefs(context).edit().putString("car_license", o.toString()).apply()
+    }
+
+    fun setObdDisplacement(context: Context, litres: Double) {
+        prefs(context).edit().putString("obd_displacement", String.format(java.util.Locale.US, "%.3f", litres)).apply()
+    }
 }

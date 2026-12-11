@@ -139,4 +139,19 @@ class ExtrasTest {
         for (t in 1..12) assertTrue(!e.onSpeed(t * 1_000L, 65.0))
         assertTrue(!e.onSpeed(13_000, 0.0))
     }
+
+    @Test
+    fun licenceFieldsFromArabicDigits() {
+        assertEquals("2027/07/25", LicenseInfo.westernDigits("٢٠٢٧/٠٧/٢٥"))
+        assertEquals(java.time.LocalDate.of(2027, 7, 25), LicenseInfo.date("٢٠٢٧/٠٧/٢٥"))
+        assertEquals(java.time.LocalDate.of(2027, 7, 25), LicenseInfo.date("25-07-2027"))
+        assertEquals(java.time.LocalDate.of(2026, 7, 29), LicenseInfo.date("2026-07-29"))
+        assertEquals(null, LicenseInfo.date("2027/02/30"))
+        assertEquals(1332, LicenseInfo.number("١٣٣٢ سم٣"))
+        assertEquals(4, LicenseInfo.number("٤ سلندر"))
+        val car = LicenseInfo(make = "بروتون", model = "ساجا", year = 2027, cc = 1332)
+        assertEquals("بروتون ساجا 2027", car.carName())
+        assertEquals(1.332, car.litres()!!, 1e-9)
+        assertEquals(null, LicenseInfo(cc = 40).litres())
+    }
 }
