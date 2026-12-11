@@ -1,15 +1,27 @@
-## الجديد في النسخة دي
+## الجديد في Version 1.0
 
-**📏 شريط أصغر**
-- حالة الجو بقت آيكون ودرجة الحرارة بس: "☀️ 13°".
-- الصلاة بقت 🕌 والميعاد بس: "🕌 2:35". التنبيه الصوتي لسه بيقول اسم الصلاة.
-- التاريخ الهجري اتشال من الشريط.
+**🎨 ديزاين جديد**
+- ألوان أسود وأخضر زي الشريط اللي على شاشة العربية.
+- الشاشة الرئيسية بقى فيها كروت العربية: 🚗 آخر مشوار، 📅 الشهر ده، 🛢 فاضل كام على تغيير الزيت، 🗓 أقرب ميعاد (رخصة / تأمين / فحص / غسيل)، و🔌 OBD.
+- رقم الإصدار بقى 1.0، والجاي 1.1 وهكذا.
 
-**ملحوظة التسطيب:** لو Play Protect قال "Harmful app blocked"، دوس "Install anyway" (مش OK). ده بسبب صلاحية رسالة الحادثة.
+**📅 فلتر المشاوير باليوم**
+- في سجل المشاوير: "📅 اختار يوم" يعرض مشاوير اليوم ده ومجموعها، و"عرض الكل" يرجّع القايمة.
+
+**🔔 أيقونة إشعار جديدة**
+- الدركسيون بدل الكوبري.
+
+**📏 الشريط**
+- الجو: آيكون + درجة الحرارة بس. الصلاة: 🕌 + الميعاد بس. التاريخ الهجري اتشال.
+
+**ملحوظة التسطيب:** لو Play Protect قال "Harmful app blocked"، دوس "Install anyway" (مش OK).
 
 ---
 
-## What's new
+## What's new in Version 1.0
 
-- **Slimmer strip:** weather shows icon + temperature only, and the prayer shows 🕌 + time only (the voice reminder still says the prayer name). The Hijri date is removed from the strip.
-- **Install note:** if Play Protect says "Harmful app blocked", tap "Install anyway" (caused by the crash-SMS permission).
+- **New design:** black and green, with car cards on the home screen (last drive, this month, oil left, next car date, OBD).
+- **Trips filter by day** in the trip history.
+- **New notification icon:** the steering wheel.
+- **Slimmer strip:** weather icon + temperature, prayer icon + time, no Hijri date.
+- **Install note:** if Play Protect blocks it, tap "Install anyway".
