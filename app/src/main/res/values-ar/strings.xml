@@ -327,4 +327,15 @@
     <string name="crash_help_text">دوس عشان تبعت مكانك لـ %1$s.</string>
     <string name="crash_help_send">ابعت مكاني</string>
     <string name="crash_help_call">اتصل</string>
+    <string name="trip_d_time">الوقت</string>
+    <string name="trip_d_distance">المسافة</string>
+    <string name="trip_d_duration">المدة</string>
+    <string name="trip_d_minutes">%1$s دقيقة</string>
+    <string name="trip_d_avg">متوسط السرعة</string>
+    <string name="trip_d_max">أعلى سرعة</string>
+    <string name="trip_d_over">عدّيت الحد</string>
+    <string name="trip_d_fuel">البنزين</string>
+    <string name="trip_d_per100">الاستهلاك</string>
+    <string name="trip_d_cost">التكلفة</string>
+    <string name="trip_d_egp">ج</string>
 </resources>

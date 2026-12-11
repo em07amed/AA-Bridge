@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import android.app.DatePickerDialog
@@ -69,6 +70,7 @@ private fun Trips() {
     val dayTrips = remember(all, day) { day?.let { (y, m, d) -> TripStats.onDay(all, y, m, d, TimeZone.getDefault()) } }
     val dayName = remember { SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault()) }
     var deleting by remember { mutableStateOf<TripRecord?>(null) }
+    var showing by remember { mutableStateOf<TripRecord?>(null) }
     val dayTime = remember { SimpleDateFormat("EEE d MMM • h:mm a", Locale.getDefault()) }
 
     deleting?.let { t ->
@@ -86,8 +88,11 @@ private fun Trips() {
         )
     }
 
+    showing?.let { t -> TripDetails(t, onClose = { showing = null }, onDelete = { showing = null; deleting = t }) }
+
     val monthName = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
     LazyColumn(
+        modifier = Modifier.fillMaxSize().systemBarsPadding(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -95,6 +100,9 @@ private fun Trips() {
             Text(stringResource(R.string.trips_title), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // "All" is always there, highlighted when no day is picked.
+                if (day == null) androidx.compose.material3.Button(onClick = {}) { Text(stringResource(R.string.trips_all)) }
+                else OutlinedButton(onClick = { day = null }) { Text(stringResource(R.string.trips_all)) }
                 OutlinedButton(onClick = {
                     val c = Calendar.getInstance()
                     day?.let { (y, m, d) -> c.set(y, m - 1, d) }
@@ -103,7 +111,6 @@ private fun Trips() {
                         datePicker.maxDate = System.currentTimeMillis()
                     }.show()
                 }) { Text(stringResource(R.string.trips_pick_day)) }
-                if (day != null) TextButton(onClick = { day = null }) { Text(stringResource(R.string.trips_all)) }
             }
         }
         if (dayTrips != null) {
@@ -120,7 +127,7 @@ private fun Trips() {
                     )
                 }
             }
-            items(dayTrips) { t -> TripRow(t, dayTime, onDelete = { deleting = t }) }
+            items(dayTrips) { t -> TripRow(t, dayTime, onOpen = { showing = t }, onDelete = { deleting = t }) }
             return@LazyColumn
         }
         if (months.isEmpty()) item { Text(stringResource(R.string.trips_empty)) }
@@ -135,7 +142,7 @@ private fun Trips() {
                     )
                 }
             }
-            items(trips) { t -> TripRow(t, dayTime, onDelete = { deleting = t }) }
+            items(trips) { t -> TripRow(t, dayTime, onOpen = { showing = t }, onDelete = { deleting = t }) }
         }
     }
 }
@@ -149,8 +156,8 @@ private fun stats(t: TripRecord): String {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TripRow(t: TripRecord, dayTime: SimpleDateFormat, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onDelete)) {
+private fun TripRow(t: TripRecord, dayTime: SimpleDateFormat, onOpen: () -> Unit, onDelete: () -> Unit) {
+    Card(Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onDelete)) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(12.dp)) {
                 Text(dayTime.format(Date(t.start)), style = MaterialTheme.typography.titleSmall)
@@ -159,4 +166,42 @@ private fun TripRow(t: TripRecord, dayTime: SimpleDateFormat, onDelete: () -> Un
             IconButton(onClick = onDelete) { Text("🗑") }
         }
     }
+}
+
+/** Everything saved about one drive. */
+@Composable
+private fun TripDetails(t: TripRecord, onClose: () -> Unit, onDelete: () -> Unit) {
+    val date = remember { SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault()) }
+    val clock = remember { SimpleDateFormat("h:mm a", Locale.getDefault()) }
+    val minutes = ((t.end - t.start) / 60_000).toInt()
+    val hours = (t.end - t.start) / 3_600_000.0
+    val avg = if (hours > 0) (t.meters / 1000 / hours).roundToInt() else 0
+    val rows = buildList {
+        add(stringResource(R.string.trip_d_time) to "${clock.format(Date(t.start))} ← ${clock.format(Date(t.end))}")
+        add(stringResource(R.string.trip_d_distance) to Trip.km(t.meters) + " " + stringResource(R.string.card_km))
+        val duration = if (minutes < 60) stringResource(R.string.trip_d_minutes, minutes.toString()) else Trip.duration(minutes)
+        add(stringResource(R.string.trip_d_duration) to duration)
+        add(stringResource(R.string.trip_d_avg) to "$avg km/h")
+        add(stringResource(R.string.trip_d_max) to "${t.maxKmh} km/h")
+        add(stringResource(R.string.trip_d_over) to t.overCount.toString())
+        if (t.litres > 0) {
+            add(stringResource(R.string.trip_d_fuel) to one(t.litres) + " L")
+            if (t.meters > 0) add(stringResource(R.string.trip_d_per100) to one(t.litres * 100_000 / t.meters) + " L/100")
+            add(stringResource(R.string.trip_d_cost) to t.cost.roundToInt().toString() + " " + stringResource(R.string.trip_d_egp))
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(date.format(Date(t.start))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for ((k, v) in rows) Row(Modifier.fillMaxWidth()) {
+                    Text(k, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(android.R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.trips_delete)) } },
+    )
 }

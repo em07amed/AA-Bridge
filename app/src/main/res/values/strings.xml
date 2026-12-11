@@ -347,4 +347,15 @@
     <string name="crash_help_text">Tap to send your location to %1$s.</string>
     <string name="crash_help_send">Send my location</string>
     <string name="crash_help_call">Call</string>
+    <string name="trip_d_time">Time</string>
+    <string name="trip_d_distance">Distance</string>
+    <string name="trip_d_duration">Duration</string>
+    <string name="trip_d_minutes">%1$s min</string>
+    <string name="trip_d_avg">Average speed</string>
+    <string name="trip_d_max">Top speed</string>
+    <string name="trip_d_over">Over the limit</string>
+    <string name="trip_d_fuel">Fuel</string>
+    <string name="trip_d_per100">Consumption</string>
+    <string name="trip_d_cost">Cost</string>
+    <string name="trip_d_egp">EGP</string>
 </resources>
