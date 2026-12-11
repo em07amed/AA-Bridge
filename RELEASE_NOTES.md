@@ -1,21 +1,27 @@
-## الجديد في Version 1.7
+## الجديد في Version 1.8
 
-**⭐ تقييم السواقة**
-- كل مشوار بياخد درجة من 100: الوقت فوق السرعة المسموحة، تعدّي السرعة، الفرامل المفاجئة، الانطلاق المفاجئ، والسرعة العالية جداً.
-- الدرجة جنب كل مشوار، وفي تفاصيله نصيحة بأكتر حاجة خسّرتك نقط، وفي ملخص المشوار وكارت آخر مشوار.
+**🚘 كارت عربيتي**
+- رسمة عربية بلون عربيتك من الرخصة، أو صورة تختارها انت من موبايلك.
+- دوس عليه تشوف كل بيانات العربية وتغيّر سعر البنزين.
 
-**📊 رسوم المشاوير**
-- في سجل المشاوير تاب "رسوم": يومي، أسبوعي، شهري.
-- المسافة، عدد المشاوير، وقت السواقة، تكلفة البنزين، ومتوسط التقييم.
+**⛽ أسعار البنزين الجديدة**
+- 80 بـ 22.75 • 92 بـ 24.50 • 95 بـ 26.50 جنيه، تختار بضغطة.
+- لو كان متسجّل 24 بيتحدّث لوحده لـ 26.50. المشاوير القديمة بتفضل بسعرها.
 
-**📷 مسح الرخصة**
-- كاميرا بإطار على قد الرخصة، والصورة بتتقص عليه.
-- اتصلح خطأ "model not found": الأبلكيشن بيختار أحدث موديل Gemini متاح لوحده.
+**🗓 المواعيد**
+- "النهارده" بدل "بعد 0 يوم".
+- دوس على كارت الغسيل: "غسلت العربية؟" وتختار الجاية بعد أسبوع / أسبوعين / شهر.
+- الرخصة والتأمين والفحص: "جدّدت؟" والجاي بعد سنة.
+
+**تظبيطات**
+- الأرقام بفاصلة في كل حتة (6,327).
+- الشريط اللي فوق أسود في كل الصفحات.
 
 ---
 
-## What's new in Version 1.7
+## What's new in Version 1.8
 
-- **Driver score** for every drive (time over the limit, speeding, hard stops and starts, top speed), with a tip.
-- **Trip charts:** daily, weekly and monthly distance, drives, driving time, fuel cost and average score.
-- **Licence scan:** a camera with a card-sized frame; fixed "model not found" by picking the newest available Gemini model.
+- **My car card:** a car drawing in your licence colour, or your own picture; tap for the car's details and the fuel price.
+- **New fuel prices:** 80 at 22.75, 92 at 24.50, 95 at 26.50 EGP (one tap). A stored 24 moves to 26.50.
+- **Car dates:** "Today", and tap to mark the wash or renewal done and pick the next date.
+- Grouped numbers everywhere; black status bar on every screen.
