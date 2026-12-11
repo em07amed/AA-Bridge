@@ -21,6 +21,8 @@
         <item name="android:windowBackground">@color/caraalink_background</item>
         <item name="android:textColorPrimary">@color/caraalink_text_primary</item>
         <item name="android:textColorSecondary">@color/caraalink_text_secondary</item>
+        <item name="android:statusBarColor">@color/caraalink_background</item>
+        <item name="android:navigationBarColor">@color/caraalink_background</item>
         <item name="alertDialogTheme">@style/Theme.CarAALink.Dialog</item>
         <item name="materialAlertDialogTheme">@style/Theme.CarAALink.Dialog</item>
         <item name="android:alertDialogTheme">@style/Theme.CarAALink.Dialog</item>

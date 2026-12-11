@@ -503,4 +503,14 @@
     <string name="score_in_summary"> • Score %1$d/100</string>
     <string name="license_cam_hint">Fit the front of the licence inside the frame</string>
     <string name="license_cam_denied">The camera is needed to scan the licence.</string>
+    <string name="card_today">Today</string>
+    <string name="card_tap_when_done">Tap when it is done</string>
+    <string name="renew_wash_title">Washed the car?</string>
+    <string name="renew_title">Renewed the %1$s?</string>
+    <string name="renew_next">When is the next one?</string>
+    <string name="renew_1w">In a week</string>
+    <string name="renew_2w">In two weeks</string>
+    <string name="renew_1m">In a month</string>
+    <string name="renew_1y">In a year</string>
+    <string name="renew_pick">Pick a date…</string>
 </resources>

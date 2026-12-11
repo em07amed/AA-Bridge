@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +61,10 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
     val trips = remember(refresh) { TripLog.load(ctx) }
     val month = remember(trips) { TripStats.byMonth(trips, TimeZone.getDefault()).firstOrNull() }
     val oil = remember(refresh) { OilChange.remaining(ctx) }
-    val nextDate = remember(refresh) {
+    var bump by remember { mutableStateOf(0) }
+    var renewing by remember { mutableStateOf<CarDate?>(null) }
+    renewing?.let { d -> RenewDialog(d, onDone = { renewing = null; bump++ }) }
+    val nextDate = remember(refresh, bump) {
         CarDate.values().mapNotNull { d -> AppSettings.carDate(ctx, d)?.let { d to CarDate.daysLeft(it, LocalDate.now()) } }
             .minByOrNull { it.second }
     }
@@ -85,7 +91,7 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CarCard(
                 "🛢 " + stringResource(R.string.card_oil),
-                oil?.let { if (it < 0) stringResource(R.string.card_oil_over, (-it).roundToInt()) else "${it.roundToInt()} " + stringResource(R.string.card_km) }
+                oil?.let { if (it < 0) stringResource(R.string.card_oil_over, (-it).roundToInt()) else String.format(Locale.US, "%,d", it.roundToInt()) + " " + stringResource(R.string.card_km) }
                     ?: "—",
                 if (oil == null) stringResource(R.string.card_set_in_settings) else stringResource(R.string.card_oil_sub),
                 Modifier.weight(1f),
@@ -100,9 +106,14 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
             CarCard(
                 "🗓 " + (nextDate?.let { stringResource(DATE_NAMES.getValue(it.first)) } ?: stringResource(R.string.card_dates)),
                 nextDate?.let {
-                    if (it.second < 0) stringResource(R.string.card_days_over, -it.second) else stringResource(R.string.card_days_left, it.second)
+                    when {
+                        it.second < 0 -> stringResource(R.string.card_days_over, -it.second)
+                        it.second == 0L -> stringResource(R.string.card_today)
+                        else -> stringResource(R.string.card_days_left, it.second)
+                    }
                 } ?: "—",
-                if (nextDate == null) stringResource(R.string.card_set_in_settings) else " ",
+                if (nextDate == null) stringResource(R.string.card_set_in_settings)
+                else if (nextDate.second <= CarDate.WARN_DAYS) stringResource(R.string.card_tap_when_done) else " ",
                 Modifier.weight(1f),
                 valueColor = when {
                     nextDate == null -> Dash.Text
@@ -110,7 +121,7 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
                     nextDate.second <= CarDate.WARN_DAYS -> Dash.Amber
                     else -> Dash.Teal
                 },
-                onClick = onOpenSettings,
+                onClick = { nextDate?.let { renewing = it.first } ?: onOpenSettings() },
             )
         }
         val car = remember(refresh) { AppSettings.license(ctx) }
@@ -154,4 +165,36 @@ private fun CarCard(
         Text(value, color = valueColor, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(sub, color = Dash.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/**
+ * "Done": the wash (or renewal) was done today, pick when the next one is. The wash offers
+ * one, two or four weeks; the papers a year; any of them a date of your own.
+ */
+@Composable
+private fun RenewDialog(d: CarDate, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val today = LocalDate.now()
+    fun set(date: LocalDate) { AppSettings.setCarDate(ctx, d, date); onDone() }
+    val quick = if (d == CarDate.WASH) {
+        listOf(R.string.renew_1w to today.plusWeeks(1), R.string.renew_2w to today.plusWeeks(2), R.string.renew_1m to today.plusMonths(1))
+    } else {
+        listOf(R.string.renew_1y to (AppSettings.carDate(ctx, d)?.takeIf { it.isAfter(today.minusMonths(3)) } ?: today).plusYears(1))
+    }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(if (d == CarDate.WASH) R.string.renew_wash_title else R.string.renew_title, stringResource(DATE_NAMES.getValue(d)))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.renew_next))
+                for ((label, date) in quick) androidx.compose.material3.OutlinedButton(onClick = { set(date) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(label) + " • " + date)
+                }
+                androidx.compose.material3.OutlinedButton(onClick = {
+                    android.app.DatePickerDialog(ctx, { _, y, m, day -> set(LocalDate.of(y, m + 1, day)) }, today.year, today.monthValue - 1, today.dayOfMonth).show()
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.renew_pick)) }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }

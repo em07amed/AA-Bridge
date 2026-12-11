@@ -483,4 +483,14 @@
     <string name="score_in_summary"> • التقييم %1$d/100</string>
     <string name="license_cam_hint">خلّي وش الرخصة جوه الإطار</string>
     <string name="license_cam_denied">محتاج الكاميرا عشان أصوّر الرخصة.</string>
+    <string name="card_today">النهارده</string>
+    <string name="card_tap_when_done">دوس لما تخلّصها</string>
+    <string name="renew_wash_title">غسلت العربية؟</string>
+    <string name="renew_title">جدّدت %1$s؟</string>
+    <string name="renew_next">الجاي إمتى؟</string>
+    <string name="renew_1w">بعد أسبوع</string>
+    <string name="renew_2w">بعد أسبوعين</string>
+    <string name="renew_1m">بعد شهر</string>
+    <string name="renew_1y">بعد سنة</string>
+    <string name="renew_pick">اختار تاريخ…</string>
 </resources>
