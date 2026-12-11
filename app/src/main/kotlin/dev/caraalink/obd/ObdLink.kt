@@ -51,6 +51,18 @@ object ObdLink {
     @Volatile var latest = ObdReading()
         private set
 
+    private const val HISTORY_MS = 10 * 60_000L
+    private val history = ArrayDeque<ObdReading>()
+
+    /** About one reading a second for the last ten minutes, oldest first, for the live charts. */
+    fun history(): List<ObdReading> = synchronized(history) { history.toList() }
+
+    private fun remember(r: ObdReading) = synchronized(history) {
+        if (history.isNotEmpty() && r.at - history.last().at < 1_000) return
+        history.addLast(r)
+        while (history.isNotEmpty() && r.at - history.first().at > HISTORY_MS) history.removeFirst()
+    }
+
     /** The live readings screen is open: read every supported PID, not just the ones the strip needs. */
     @Volatile var detailed = false
 
@@ -225,6 +237,7 @@ object ObdLink {
                 supported = supported,
                 at = System.currentTimeMillis(),
             )
+            remember(latest)
             cycle++
             val rest = 500 - (System.currentTimeMillis() - started)
             if (rest > 0) Thread.sleep(rest)

@@ -386,4 +386,6 @@
     <string name="obd_l_dist_mil">Driven with check engine</string>
     <string name="obd_l_mil">Check engine</string>
     <string name="obd_l_codes">Trouble codes</string>
+    <string name="obd_chart_range">low %1$s • high %2$s</string>
+    <string name="obd_chart_window">Last %1$d min</string>
 </resources>

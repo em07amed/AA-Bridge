@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -59,6 +60,85 @@ class ObdActivity : ComponentActivity() {
     override fun onPause() { ObdLink.detailed = false; super.onPause() }
 }
 
+/** One line the live chart can draw: how to get its value from a reading, and how to show it. */
+private enum class Series(val label: Int, val unit: String, val digits: Int, val pick: (ObdReading) -> Double?) {
+    COOLANT(R.string.obd_l_coolant, "°", 0, { it.coolantC }),
+    RPM(R.string.obd_l_rpm, "", 0, { it.rpm }),
+    SPEED(R.string.obd_l_speed, " km/h", 0, { it.values[Elm327.SPEED] }),
+    FLOW(R.string.obd_l_flow, " L/h", 2, { it.lph }),
+    BATTERY(R.string.obd_l_battery, " V", 1, { it.volts }),
+    LOAD(R.string.obd_l_load, "%", 0, { it.values[Elm327.LOAD] }),
+    THROTTLE(R.string.obd_l_throttle, "%", 0, { it.values[Elm327.THROTTLE] }),
+    INTAKE(R.string.obd_l_intake, "°", 0, { it.values[Elm327.IAT] }),
+}
+
+/** The chosen reading over the last ten minutes: a line with its latest, lowest and highest value. */
+@Composable
+private fun LiveChart(history: List<ObdReading>, latest: ObdReading) {
+    val available = Series.values().filter { s -> s.pick(latest) != null || history.any { s.pick(it) != null } }
+    if (available.isEmpty()) return
+    var chosen by remember { mutableStateOf(Series.COOLANT) }
+    val series = if (chosen in available) chosen else available.first()
+    val points = history.mapNotNull { r -> series.pick(r)?.let { r.at to it } }
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Dash.Tile)
+            .border(1.dp, Dash.TileBorder, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+    ) {
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(available.size) { i ->
+                val s = available[i]
+                androidx.compose.material3.FilterChip(
+                    selected = s == series,
+                    onClick = { chosen = s },
+                    label = { Text(stringResource(s.label), fontSize = 12.sp) },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        val now = points.lastOrNull()?.second
+        val lo = points.minOfOrNull { it.second }
+        val hi = points.maxOfOrNull { it.second }
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+            Text(now?.let { f(it, series.digits) + series.unit } ?: "—", color = Dash.Teal, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.weight(1f))
+            if (lo != null && hi != null) Text(
+                stringResource(R.string.obd_chart_range, f(lo, series.digits), f(hi, series.digits)),
+                color = Dash.Muted, fontSize = 12.sp,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+            val grid = Dash.TileBorder
+            for (i in 0..3) {
+                val y = size.height * i / 3f
+                drawLine(grid, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1f)
+            }
+            if (points.size < 2) return@Canvas
+            val t0 = points.first().first
+            val span = (points.last().first - t0).coerceAtLeast(1L).toFloat()
+            val min = lo!!
+            val range = (hi!! - min).takeIf { it > 1e-6 } ?: 1.0
+            fun at(p: Pair<Long, Double>) = androidx.compose.ui.geometry.Offset(
+                (p.first - t0) / span * size.width,
+                size.height - ((p.second - min) / range).toFloat() * size.height * 0.9f - size.height * 0.05f,
+            )
+            val line = androidx.compose.ui.graphics.Path()
+            points.forEachIndexed { i, p -> val o = at(p); if (i == 0) line.moveTo(o.x, o.y) else line.lineTo(o.x, o.y) }
+            val fill = androidx.compose.ui.graphics.Path().apply {
+                addPath(line); lineTo(size.width, size.height); lineTo(0f, size.height); close()
+            }
+            drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Dash.Teal.copy(alpha = 0.35f), Color.Transparent)))
+            drawPath(line, Dash.Teal, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()))
+            drawCircle(Dash.Teal, 4.dp.toPx(), at(points.last()))
+        }
+        val minutes = points.takeIf { it.size >= 2 }?.let { ((it.last().first - it.first().first) / 60_000).toInt() } ?: 0
+        Text(stringResource(R.string.obd_chart_window, maxOf(minutes, 1)), color = Dash.Muted, fontSize = 11.sp)
+    }
+}
+
 private data class Tile(val label: Int, val value: String, val color: Color = Dash.Text)
 
 private fun f(v: Double, digits: Int = 0) = String.format(Locale.US, "%.${digits}f", v)
@@ -103,9 +183,11 @@ private fun tiles(r: ObdReading): List<Tile> {
 private fun Readings() {
     var reading by remember { mutableStateOf(ObdLink.latest) }
     var problem by remember { mutableStateOf(ObdLink.problem) }
+    var history by remember { mutableStateOf(ObdLink.history()) }
     LaunchedEffect(Unit) {
         while (true) {
             reading = ObdLink.latest
+            history = ObdLink.history()
             problem = ObdLink.problem
             delay(500)
         }
@@ -129,6 +211,7 @@ private fun Readings() {
                 Text(status, color = if (reading.connected) Dash.Teal else Dash.Muted, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        if (reading.connected || history.isNotEmpty()) item(span = { GridItemSpan(2) }) { LiveChart(history, reading) }
         if (reading.connected) items(tiles(reading)) { t ->
             Column(
                 Modifier

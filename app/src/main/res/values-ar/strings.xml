@@ -366,4 +366,6 @@
     <string name="obd_l_dist_mil">مشيت ولمبة العطل منورة</string>
     <string name="obd_l_mil">لمبة العطل</string>
     <string name="obd_l_codes">أكواد الأعطال</string>
+    <string name="obd_chart_range">أقل %1$s • أعلى %2$s</string>
+    <string name="obd_chart_window">آخر %1$d دقيقة</string>
 </resources>
