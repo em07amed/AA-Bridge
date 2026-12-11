@@ -515,4 +515,6 @@
     <string name="renew_pick">Pick a date…</string>
     <string name="card_fuel_price">%1$s EGP/L</string>
     <string name="fuel_price_note">New drives use the new price.</string>
+    <string name="car_pic_choose">Choose a picture</string>
+    <string name="car_pic_remove">Remove</string>
 </resources>

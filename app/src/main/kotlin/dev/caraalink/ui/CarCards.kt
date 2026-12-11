@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +134,10 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
             car.plate.ifBlank { "—" },
             car.carName() + " • ⛽ " + stringResource(R.string.card_fuel_price, AppSettings.fuelPrice(ctx).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }),
             Modifier.fillMaxWidth(),
-            trailing = { CarPicture(carColor(car.color)) },
+            trailing = {
+                val pic = remember(refresh, bump) { loadCarPicture(ctx) }
+                pic?.let { androidx.compose.foundation.Image(it, null, Modifier.size(width = 96.dp, height = 56.dp)) } ?: CarPicture(carColor(car.color))
+            },
             onClick = { showCar = true },
         )
         CarCard(
@@ -229,10 +233,28 @@ private fun CarPicture(color: Color) {
     }
 }
 
+/** The driver's own picture for the car card (a photo of the car, a badge…), kept in the app's files. */
+private fun carPictureFile(ctx: android.content.Context) = java.io.File(ctx.filesDir, "car_picture.png")
+
+private fun loadCarPicture(ctx: android.content.Context): androidx.compose.ui.graphics.ImageBitmap? =
+    carPictureFile(ctx).takeIf { it.exists() }?.let { runCatching { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() }.getOrNull() }
+
+/** Copies the picked image, scaled to at most 512 px, into the app's files. */
+private fun saveCarPicture(ctx: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
+    val src = ctx.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }!!
+    val k = minOf(1f, 512f / maxOf(src.width, src.height))
+    val bmp = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
+    java.io.FileOutputStream(carPictureFile(ctx)).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+}.isSuccess
+
 /** The car's details from the licence, and the fuel price used for each drive's cost. */
 @Composable
 private fun MyCarDialog(car: dev.caraalink.road.LicenseInfo, onClose: () -> Unit, onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
+    var picture by remember { mutableStateOf(loadCarPicture(ctx)) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null && saveCarPicture(ctx, uri)) picture = loadCarPicture(ctx) }
     var price by remember { mutableStateOf(AppSettings.fuelPrice(ctx).let { if (it % 1 == 0.0) it.toLong().toString() else it.toString() }) }
     val rows = listOfNotNull(
         car.plate.takeIf { it.isNotBlank() }?.let { R.string.license_plate to it },
@@ -249,7 +271,18 @@ private fun MyCarDialog(car: dev.caraalink.road.LicenseInfo, onClose: () -> Unit
         title = { Text(stringResource(R.string.card_my_car)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CarPicture(carColor(car.color))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    picture?.let { androidx.compose.foundation.Image(it, null, Modifier.size(width = 96.dp, height = 56.dp)) } ?: CarPicture(carColor(car.color))
+                    Spacer(Modifier.weight(1f))
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }) { Text(stringResource(R.string.car_pic_choose)) }
+                        if (picture != null) androidx.compose.material3.TextButton(onClick = { carPictureFile(ctx).delete(); picture = null }) {
+                            Text(stringResource(R.string.car_pic_remove), color = Dash.Muted)
+                        }
+                    }
+                }
                 for ((k, v) in rows) Row {
                     Text(stringResource(k), Modifier.weight(1f), fontSize = 13.sp, color = Dash.Muted)
                     Text(v, fontWeight = FontWeight.Bold, fontSize = 13.sp)

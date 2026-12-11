@@ -365,18 +365,18 @@ object AppSettings {
         }
     }
 
-    /** One time: the oil interval was 5000 km by default; the driver's car does 10000. */
+    /** One-time fixes to stored settings; each runs once on its own. */
     fun migrateOilInterval(context: Context) {
         val p = prefs(context)
-        if (p.getBoolean("oil_interval_10k_done", false)) return
-        p.edit().apply {
+        // The oil interval was 5000 km by default; the driver's car does 10000.
+        if (!p.getBoolean("oil_interval_10k_done", false)) p.edit().apply {
             if (p.getString("service_oil_interval", null) == "5000") putString("service_oil_interval", "10000")
+            putBoolean("oil_interval_10k_done", true)
         }.apply()
         // December 2026 fuel rise: the old 95 default (24) becomes the new 95 price.
         if (!p.getBoolean("fuel_dec26_done", false)) p.edit().apply {
             if (p.getString("fuel_price", null)?.toDoubleOrNull() == 24.0) putString("fuel_price", "26.5")
             putBoolean("fuel_dec26_done", true)
-            putBoolean("oil_interval_10k_done", true)
         }.apply()
     }
 }
