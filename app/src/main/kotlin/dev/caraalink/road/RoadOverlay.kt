@@ -210,7 +210,6 @@ class RoadOverlay(context: Context) : FrameLayout(context) {
         // The next prayer right after the city.
         // Icon + time only (the name is dropped to save room).
         s.prayer?.let { parts += "🕌 ${it.substringAfterLast(' ')}" to Color.WHITE }
-        s.hijri?.let { parts += it to Color.WHITE }
         val o = s.obd
         o?.codes?.firstOrNull()?.let { parts += ("⚠ $it" + if (o.codes.size > 1) " +${o.codes.size - 1}" else "") to WARN }
         o?.coolantC?.roundToInt()?.let { t -> parts += "🌡 $t°" to (if (s.engineHot) WARN else Color.WHITE) }
