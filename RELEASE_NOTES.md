@@ -1,17 +1,17 @@
-## الجديد في Version 1.4
+## الجديد في Version 1.5
 
-**🛡️ من غير تحذير Play Protect**
-- شلنا صلاحية إرسال الرسايل التلقائي، فالتسطيب المفروض يعدّي عادي.
-- كشف الحادثة: لو مردّتش في دقيقة، بيطلع إشعار "محتاج مساعدة؟" فيه "ابعت مكاني" (الرسالة جاهزة بمكانك، تدوس إرسال بس) و"اتصل".
-- "جرّب الرسالة" في الإعدادات بيفتحلك الرسالة تشوف شكلها.
+**📊 صفحة قراءات OBD**
+- الإعدادات ← OBD ← "قراءات OBD"، أو دوس على كارت 🔌 OBD في الشاشة الرئيسية.
+- كل القراءات اللي عربيتك بتبعتها لايف: الحرارة، البطارية، اللفات، السرعة، الاستهلاك، البنزين، حِمل الموتور، الدواسة، حرارة الزيت والهوا، الضغط، MAF، توقيت الشرارة، تعديل الخلط، أكواد الأعطال وغيرهم.
+- رسم بياني لايف لآخر 10 دقايق، تختار القراءة اللي تتابعها.
 
-**🗒️ سجل المشاوير**
-- دوس على أي مشوار تشوف تفاصيله: الوقت، المسافة، المدة، متوسط وأعلى سرعة، تعدّي الحد، والبنزين والاستهلاك والتكلفة.
-- زرار "عرض الكل" بقى ظاهر دايماً جنب "📅 اختار يوم".
+**🇪🇬 الأبلكيشن عربي**
+- عربي من الأول حتى لو الموبايل إنجليزي. تقدر تغيّرها من أول اختيار في الإعدادات: اللغة / Language.
+- كل الإعدادات بقت مترجمة.
 
 ---
 
-## What's new in Version 1.4
+## What's new in Version 1.5
 
-- **No more Play Protect block:** the automatic SMS permission is gone. After a crash with no answer, a "Need help?" notification offers "Send my location" (a ready message, one tap) and "Call".
-- **Trip history:** tap a drive for its details; "All" is always shown next to "Pick a day".
+- **OBD readings screen:** every reading the car supports, live, with a 10-minute live chart.
+- **Arabic app:** Arabic by default; change it from the first item in Settings (Language).
