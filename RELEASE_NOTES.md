@@ -1,27 +1,19 @@
-## الجديد في Version 1.0
+## الجديد في Version 1.3
 
-**🎨 ديزاين جديد**
-- ألوان أسود وأخضر زي الشريط اللي على شاشة العربية.
-- الشاشة الرئيسية بقى فيها كروت العربية: 🚗 آخر مشوار، 📅 الشهر ده، 🛢 فاضل كام على تغيير الزيت، 🗓 أقرب ميعاد (رخصة / تأمين / فحص / غسيل)، و🔌 OBD.
-- رقم الإصدار بقى 1.0، والجاي 1.1 وهكذا.
+**📷 مسح رخصة العربية**
+- الإعدادات ← الصيانة ← "📷 امسح رخصة العربية": صوّر وش الرخصة، وراجع البيانات، واحفظ.
+- تاريخ انتهاء الرخصة بيتحط لوحده في تذكير التجديد، وسعة الموتور في إعداد OBD.
+- كارت "🚘 عربيتي" في الشاشة الرئيسية برقم اللوحة واسم العربية.
+- محتاج مفتاح Gemini مجاني من aistudio.google.com/apikey (حطه في "مفتاح Gemini"). الصورة بتتقري مرة وبتتمسح، واسمك مش بيتحفظ.
 
-**📅 فلتر المشاوير باليوم**
-- في سجل المشاوير: "📅 اختار يوم" يعرض مشاوير اليوم ده ومجموعها، و"عرض الكل" يرجّع القايمة.
+**🔢 رقم الإصدار** بقى بيزيد واحد كل نسخة (1.3، 1.4، …).
 
-**🔔 أيقونة إشعار جديدة**
-- الدركسيون بدل الكوبري.
-
-**📏 الشريط**
-- الجو: آيكون + درجة الحرارة بس. الصلاة: 🕌 + الميعاد بس. التاريخ الهجري اتشال.
-
-**ملحوظة التسطيب:** لو Play Protect قال "Harmful app blocked"، دوس "Install anyway" (مش OK).
+**ملحوظة التسطيب:** لو Play Protect قال "Harmful app blocked"، دوس "Install anyway".
 
 ---
 
-## What's new in Version 1.0
+## What's new in Version 1.3
 
-- **New design:** black and green, with car cards on the home screen (last drive, this month, oil left, next car date, OBD).
-- **Trips filter by day** in the trip history.
-- **New notification icon:** the steering wheel.
-- **Slimmer strip:** weather icon + temperature, prayer icon + time, no Hijri date.
+- **Scan the car licence:** take a photo in Settings → Service; check the fields and save. Fills the licence renewal reminder and the OBD engine size, and adds a "My car" card. Needs a free Gemini API key; the photo is read once and not kept.
+- **Version numbers** now go up by one per release.
 - **Install note:** if Play Protect blocks it, tap "Install anyway".
