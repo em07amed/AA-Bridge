@@ -266,7 +266,7 @@
             android:key="fuel_price"
             android:title="@string/fuel_price_title"
             android:summary="@string/fuel_price_summary"
-            android:defaultValue="24" />
+            android:defaultValue="26.5" />
         <EditTextPreference
             android:key="service_odometer"
             android:title="@string/service_odometer_title"

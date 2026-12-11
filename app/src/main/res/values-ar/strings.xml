@@ -186,7 +186,7 @@
     <string name="prayer_say_soon">فاضل %1$d دقايق على أذان %2$s.</string>
     <string name="road_trip_cost"> • %1$d ج</string>
     <string name="fuel_price_title">سعر لتر البنزين (جنيه)</string>
-    <string name="fuel_price_summary">لحساب تكلفة كل مشوار. البنزين 95 بـ 24 جنيه.</string>
+    <string name="fuel_price_summary">لحساب تكلفة كل مشوار. بنزين 80 بـ 22.75، و92 بـ 24.50، و95 بـ 26.50 جنيه.</string>
     <string name="service_category">الصيانة</string>
     <string name="service_odometer_title">العداد دلوقتي (كم)</string>
     <string name="service_odometer_summary">اكتبه مرة واحدة، وكل مشوار بيتضاف عليه.</string>

@@ -224,12 +224,17 @@ object AppSettings {
         prefs(context).getString("obd_device", null)
 
     /** Pounds per litre of the driver's fuel (95-octane is 24 EGP since October 2026). */
+    /** Pump prices per litre after the December 2026 rise: 80, 92 and 95. */
+    const val FUEL_80 = 22.75
+    const val FUEL_92 = 24.50
+    const val FUEL_95 = 26.50
+
     fun setFuelPrice(context: Context, egp: Double) {
         prefs(context).edit().putString("fuel_price", if (egp % 1 == 0.0) egp.toLong().toString() else egp.toString()).apply()
     }
 
     fun fuelPrice(context: Context): Double =
-        prefs(context).getString("fuel_price", null)?.toDoubleOrNull()?.takeIf { it > 0 } ?: 24.0
+        prefs(context).getString("fuel_price", null)?.toDoubleOrNull()?.takeIf { it > 0 } ?: FUEL_95
 
     /** Odometer the driver entered, km. */
     fun serviceOdometer(context: Context): Double? =
@@ -366,6 +371,11 @@ object AppSettings {
         if (p.getBoolean("oil_interval_10k_done", false)) return
         p.edit().apply {
             if (p.getString("service_oil_interval", null) == "5000") putString("service_oil_interval", "10000")
+        }.apply()
+        // December 2026 fuel rise: the old 95 default (24) becomes the new 95 price.
+        if (!p.getBoolean("fuel_dec26_done", false)) p.edit().apply {
+            if (p.getString("fuel_price", null)?.toDoubleOrNull() == 24.0) putString("fuel_price", "26.5")
+            putBoolean("fuel_dec26_done", true)
             putBoolean("oil_interval_10k_done", true)
         }.apply()
     }

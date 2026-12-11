@@ -255,6 +255,15 @@ private fun MyCarDialog(car: dev.caraalink.road.LicenseInfo, onClose: () -> Unit
                     Text(v, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((name, v) in listOf("80" to AppSettings.FUEL_80, "92" to AppSettings.FUEL_92, "95" to AppSettings.FUEL_95)) {
+                        val text = v.toString().removeSuffix(".0")
+                        androidx.compose.material3.FilterChip(
+                            selected = price == text, onClick = { price = text },
+                            label = { Text("$name • $text", fontSize = 12.sp) },
+                        )
+                    }
+                }
                 androidx.compose.material3.OutlinedTextField(
                     price, { price = it.filter { c -> c.isDigit() || c == '.' } }, singleLine = true,
                     label = { Text(stringResource(R.string.fuel_price_title)) },
