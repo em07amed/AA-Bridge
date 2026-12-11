@@ -19,7 +19,8 @@ import java.net.URL
  * read them. The photo is sent once, with the driver's own API key, and is not kept.
  */
 object LicenseScanner {
-    private val MODELS = listOf("gemini-flash-latest", "gemini-2.5-flash")
+    /** Tried when the model list can't be read. Google renames models often, so the list comes first. */
+    private val FALLBACK = listOf("gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
     private const val MAX_SIDE = 1600
 
     private const val PROMPT = """This is a photo of an Egyptian vehicle licence card (رخصة تسيير).
@@ -53,7 +54,8 @@ Convert every Arabic-Indic digit to 0-9. Do not include the owner's name."""
             .toString()
 
         var last: Exception? = null
-        for (model in MODELS) {
+        val models = (listOfNotNull(GeminiModels.pick(listModels(apiKey))) + FALLBACK).distinct()
+        for (model in models) {
             val conn = (URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
@@ -85,6 +87,26 @@ Convert every Arabic-Indic digit to 0-9. Do not include the owner's name."""
         }
         throw ScanError(ScanError.Reason.NETWORK, last?.message)
     }
+
+    /** Names of the models this key can use with generateContent; empty when the list can't be read. */
+    private fun listModels(apiKey: String): List<String> = runCatching {
+        val conn = (URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            setRequestProperty("x-goog-api-key", apiKey.trim())
+        }
+        try {
+            if (conn.responseCode == 400 || conn.responseCode == 401 || conn.responseCode == 403) {
+                throw ScanError(ScanError.Reason.BAD_KEY, conn.errorStream?.bufferedReader()?.readText()?.take(300))
+            }
+            val arr = JSONObject(conn.inputStream.bufferedReader().readText()).optJSONArray("models") ?: JSONArray()
+            (0 until arr.length()).map { arr.getJSONObject(it) }
+                .filter { m -> m.optJSONArray("supportedGenerationMethods")?.let { a -> (0 until a.length()).any { a.getString(it) == "generateContent" } } == true }
+                .map { it.getString("name").removePrefix("models/") }
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrElse { if (it is ScanError) throw it else emptyList() }
 
     private fun JSONObject.str(k: String) = optString(k, "").takeIf { it != "null" }?.trim().orEmpty()
 

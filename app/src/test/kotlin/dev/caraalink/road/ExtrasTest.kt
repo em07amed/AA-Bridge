@@ -221,4 +221,14 @@ class ExtrasTest {
         assertEquals(listOf(1, 2), months.takeLast(2).map { it.trips.size })
         assertEquals(30.0, months.last().cost, 0.01)
     }
+
+    @Test
+    fun picksTheNewestFlashModel() {
+        val names = listOf("gemini-2.0-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.8-flash-tts", "gemini-3.5-flash-lite",
+            "gemini-3.9-flash-preview", "gemini-flash-latest", "gemini-3.1-pro", "gemini-nano-banana-2.1")
+        assertEquals("gemini-3.8-flash", GeminiModels.pick(names))
+        assertEquals("gemini-flash-latest", GeminiModels.pick(listOf("gemini-flash-latest", "gemini-3.1-pro")))
+        assertEquals("gemini-3.5-flash-lite", GeminiModels.pick(listOf("gemini-3.5-flash-lite")))
+        assertEquals(null, GeminiModels.pick(listOf("gemini-3.1-pro")))
+    }
 }
