@@ -530,6 +530,7 @@ object RoadAlerts {
             trip = Trip(now)
             tripCard = null
             oilReminder(now)
+            plannedWorkReminder(now)
             carDatesReminder(now)
         }
         checkPrayer(at, now)
@@ -672,6 +673,27 @@ object RoadAlerts {
     }
 
     /** Once a day, when a drive starts: the oil change is due within 500 km, or overdue. */
+    /** Once a day: planned work (other than oil) due within 500 km or a week. */
+    private fun plannedWorkReminder(now: Long) {
+        val ctx = app ?: return
+        val due = Maintenance.due(ServiceLog.load(ctx), OilChange.odometerKm(ctx), java.time.LocalDate.now())
+            .filter { it.kind != ServiceKind.OIL }
+        if (due.isEmpty()) return
+        val p = ctx.getSharedPreferences("road_alerts", Context.MODE_PRIVATE)
+        val today = now / 86_400_000L
+        if (p.getLong("work_said_day", -1) == today) return
+        p.edit().putLong("work_said_day", today).apply()
+        val names = due.take(2).joinToString(" و ") { vs(SERVICE_NAMES.getValue(it.kind)) }
+        say(vs(R.string.svc_say_due, names))
+    }
+
+    private val SERVICE_NAMES = mapOf(
+        ServiceKind.OIL to R.string.svc_k_oil, ServiceKind.AIR_FILTER to R.string.svc_k_air, ServiceKind.AC_FILTER to R.string.svc_k_ac,
+        ServiceKind.BRAKES to R.string.svc_k_brakes, ServiceKind.PLUGS to R.string.svc_k_plugs, ServiceKind.TIRES to R.string.svc_k_tires,
+        ServiceKind.BATTERY to R.string.svc_k_battery, ServiceKind.COOLANT to R.string.svc_k_coolant, ServiceKind.GEARBOX_OIL to R.string.svc_k_gearbox,
+        ServiceKind.BELT to R.string.svc_k_belt, ServiceKind.SERVICE to R.string.svc_k_service, ServiceKind.OTHER to R.string.svc_k_other,
+    )
+
     private fun oilReminder(now: Long) {
         val ctx = app ?: return
         val left = OilChange.remaining(ctx) ?: return

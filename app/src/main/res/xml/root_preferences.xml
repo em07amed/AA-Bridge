@@ -277,10 +277,14 @@
         <EditTextPreference
             android:key="service_oil_interval"
             android:title="@string/service_oil_interval_title"
-            android:defaultValue="5000" />
+            android:defaultValue="10000" />
         <Preference
             android:key="service_oil_done"
             android:title="@string/service_oil_done_title" />
+        <Preference
+            android:key="service_log"
+            android:title="@string/svc_title"
+            android:summary="@string/svc_summary" />
         <Preference
             android:key="license_scan"
             android:title="@string/license_scan_title"

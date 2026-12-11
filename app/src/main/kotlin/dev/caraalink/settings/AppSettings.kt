@@ -236,7 +236,19 @@ object AppSettings {
         prefs(context).getString("service_last_oil", null)?.toDoubleOrNull()?.takeIf { it >= 0 }
 
     fun serviceOilIntervalKm(context: Context): Double =
-        prefs(context).getString("service_oil_interval", null)?.toDoubleOrNull()?.takeIf { it >= 500 } ?: 5000.0
+        prefs(context).getString("service_oil_interval", null)?.toDoubleOrNull()?.takeIf { it >= 500 } ?: 10000.0
+
+    /** Where the driver says the next oil change is due, km; null means last change + interval. */
+    fun serviceNextOilKm(context: Context): Double? =
+        prefs(context).getString("service_next_oil", null)?.toDoubleOrNull()?.takeIf { it > 0 }
+
+    fun setServiceNextOilKm(context: Context, km: Double?) {
+        prefs(context).edit().apply { if (km == null) remove("service_next_oil") else putString("service_next_oil", km.toLong().toString()) }.apply()
+    }
+
+    fun setServiceOdometer(context: Context, km: Double) {
+        prefs(context).edit().putString("service_odometer", km.toLong().toString()).apply()
+    }
 
     fun setServiceLastOilKm(context: Context, km: Double) {
         prefs(context).edit().putString("service_last_oil", km.toLong().toString()).apply()
@@ -342,5 +354,15 @@ object AppSettings {
         if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags() != want.toLanguageTags()) {
             androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(want)
         }
+    }
+
+    /** One time: the oil interval was 5000 km by default; the driver's car does 10000. */
+    fun migrateOilInterval(context: Context) {
+        val p = prefs(context)
+        if (p.getBoolean("oil_interval_10k_done", false)) return
+        p.edit().apply {
+            if (p.getString("service_oil_interval", null) == "5000") putString("service_oil_interval", "10000")
+            putBoolean("oil_interval_10k_done", true)
+        }.apply()
     }
 }

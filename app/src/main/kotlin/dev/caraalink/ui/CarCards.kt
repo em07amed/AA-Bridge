@@ -95,7 +95,7 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
                     oil < 500 -> Dash.Amber
                     else -> Dash.Teal
                 },
-                onClick = onOpenSettings,
+                onClick = { ctx.startActivity(Intent(ctx, dev.caraalink.road.MaintenanceActivity::class.java)) },
             )
             CarCard(
                 "🗓 " + (nextDate?.let { stringResource(DATE_NAMES.getValue(it.first)) } ?: stringResource(R.string.card_dates)),

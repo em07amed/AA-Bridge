@@ -92,7 +92,13 @@ object OilChange {
     /** Kilometres left, or null when the odometer or the last change isn't set. */
     fun remaining(ctx: Context): Double? {
         val odo = odometerKm(ctx) ?: return null
-        val last = dev.caraalink.settings.AppSettings.serviceLastOilKm(ctx) ?: return null
-        return TripStats.oilRemainingKm(odo, last, dev.caraalink.settings.AppSettings.serviceOilIntervalKm(ctx))
+        val next = nextKm(ctx) ?: return null
+        return next - odo
+    }
+
+    /** Where the next oil change is due, km: the driver's own figure, else the last change + the interval. */
+    fun nextKm(ctx: Context): Double? {
+        val s = dev.caraalink.settings.AppSettings
+        return Maintenance.nextOilKm(s.serviceLastOilKm(ctx), s.serviceOilIntervalKm(ctx), s.serviceNextOilKm(ctx))
     }
 }

@@ -154,4 +154,24 @@ class ExtrasTest {
         assertEquals(1.332, car.litres()!!, 1e-9)
         assertEquals(null, LicenseInfo(cc = 40).litres())
     }
+
+    @Test
+    fun maintenanceLog() {
+        val d = java.time.LocalDate.of(2026, 12, 11)
+        val all = listOf(
+            ServiceRecord(1, ServiceKind.OIL, false, d.minusMonths(5), 40_000, 1200.0),
+            ServiceRecord(2, ServiceKind.OIL, false, d.minusMonths(1), 49_800, 1500.0),
+            ServiceRecord(3, ServiceKind.BRAKES, false, java.time.LocalDate.of(2025, 3, 1), 30_000, 900.0),
+            ServiceRecord(4, ServiceKind.PLUGS, true, null, 60_000, 400.0),
+            ServiceRecord(5, ServiceKind.BATTERY, true, d.plusDays(3), null, 2500.0),
+        )
+        assertEquals(2L, Maintenance.lastOil(all)!!.id)
+        assertEquals(2700.0, Maintenance.spentIn(all, 2026), 0.01)
+        assertEquals(3600.0, Maintenance.spent(all), 0.01)
+        assertEquals(listOf(5L, 4L), Maintenance.upcoming(all, 50_000.0, d).map { it.id })
+        assertEquals(listOf(5L), Maintenance.due(all, 50_000.0, d).map { it.id })
+        assertEquals(listOf(4L, 5L), Maintenance.due(all, 59_600.0, d).map { it.id })
+        assertEquals(59_800.0, Maintenance.nextOilKm(49_800.0, 10_000.0, null)!!, 0.0)
+        assertEquals(58_000.0, Maintenance.nextOilKm(49_800.0, 10_000.0, 58_000.0)!!, 0.0)
+    }
 }

@@ -335,6 +335,9 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
             findPreference<Preference>("obd_codes")?.setOnPreferenceClickListener { showCodes(); true }
+            findPreference<Preference>("service_log")?.setOnPreferenceClickListener {
+                startActivity(Intent(requireContext(), dev.caraalink.road.MaintenanceActivity::class.java)); true
+            }
             findPreference<Preference>("obd_live")?.setOnPreferenceClickListener {
                 startActivity(Intent(requireContext(), dev.caraalink.obd.ObdActivity::class.java)); true
             }
