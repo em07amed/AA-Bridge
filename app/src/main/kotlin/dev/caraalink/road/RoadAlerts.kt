@@ -601,12 +601,9 @@ object RoadAlerts {
         if (left <= 0) {
             crashDeadline = 0L
             val ctx = app ?: return
-            val ok = CrashAlert.sendSms(ctx, last, test = false)
-            logger?.log("crash: no answer, SMS ${if (ok) "sent" else "failed"}")
-            if (ok) {
-                CrashAlert.sent(ctx)
-                say(vs(R.string.crash_say_sent))
-            }
+            CrashAlert.needHelp(ctx, last)
+            logger?.log("crash: no answer, help notification shown")
+            say(vs(R.string.crash_say_sent))
             publish()
             return
         }

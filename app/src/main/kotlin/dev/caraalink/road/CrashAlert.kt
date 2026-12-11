@@ -1,20 +1,18 @@
 package dev.caraalink.road
 
-import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.net.Uri
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Handler
-import android.telephony.SmsManager
 import androidx.core.app.NotificationCompat
 import dev.caraalink.R
 import dev.caraalink.settings.AppSettings
@@ -25,8 +23,10 @@ import kotlin.math.sqrt
 
 /**
  * The Android side of crash detection (off until the driver turns it on and gives a
- * number): the accelerometer while driving, the "are you OK?" notification, and the
- * SMS with the car's location when nobody answers in time. [CrashLogic] decides.
+ * number): the accelerometer while driving, the "are you OK?" notification, and, when
+ * nobody answers in time, a notification that opens a ready message with the car's location
+ * (and a dial button). Sending an SMS by itself needs SEND_SMS, which makes Play Protect block
+ * the app, so the message is one tap away instead. [CrashLogic] decides.
  */
 object CrashAlert {
     private const val CHANNEL_ID = "crash"
@@ -36,8 +36,7 @@ object CrashAlert {
     private var listener: SensorEventListener? = null
 
     fun ready(ctx: Context): Boolean =
-        AppSettings.crashDetect(ctx) && !AppSettings.crashContact(ctx).isNullOrBlank() &&
-            ctx.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+        AppSettings.crashDetect(ctx) && !AppSettings.crashContact(ctx).isNullOrBlank()
 
     /** Jolts in g (gravity removed) go to [onJolt] on [handler]'s thread. */
     fun listen(ctx: Context, handler: Handler, onJolt: (Double) -> Unit) {
@@ -97,30 +96,44 @@ object CrashAlert {
         ctx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
     }
 
-    /** Sends the message (or a test one) to the chosen number. Returns false when it couldn't. */
-    fun sendSms(ctx: Context, at: LatLon?, test: Boolean): Boolean {
-        val number = AppSettings.crashContact(ctx)?.takeIf { it.isNotBlank() } ?: return false
-        if (ctx.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return false
+    /** The message text: where the car is and when. */
+    fun message(ctx: Context, at: LatLon?, test: Boolean): String {
         val time = SimpleDateFormat("h:mm a", Locale.US).format(Date())
         val where = at?.let { String.format(Locale.US, "https://maps.google.com/?q=%.5f,%.5f", it.lat, it.lon) }
             ?: ctx.getString(R.string.crash_sms_no_location)
-        val text = ctx.getString(if (test) R.string.crash_sms_test else R.string.crash_sms, time, where)
-        return runCatching {
-            @Suppress("DEPRECATION")
-            val sms = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ctx.getSystemService(SmsManager::class.java)
-            else SmsManager.getDefault()
-            sms.sendMultipartTextMessage(number, null, sms.divideMessage(text), null, null)
-        }.isSuccess
+        return ctx.getString(if (test) R.string.crash_sms_test else R.string.crash_sms, time, where)
     }
 
-    fun sent(ctx: Context) {
+    /** The messaging app, open on the chosen number with the message written; null without a number. */
+    fun composeIntent(ctx: Context, at: LatLon?, test: Boolean): Intent? {
+        val number = AppSettings.crashContact(ctx)?.takeIf { it.isNotBlank() } ?: return null
+        return Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)))
+            .putExtra("sms_body", message(ctx, at, test))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /** No answer: "Send my location" (opens the ready message) and "Call" on the phone. */
+    fun needHelp(ctx: Context, at: LatLon?) {
         val m = channel(ctx) ?: return
+        val send = composeIntent(ctx, at, test = false) ?: return
+        val number = AppSettings.crashContact(ctx).orEmpty()
+        val sendPi = PendingIntent.getActivity(ctx, 1, send, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val callPi = PendingIntent.getActivity(
+            ctx, 2,
+            Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         m.notify(
             NOTIFICATION_ID,
             NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_bridge)
-                .setContentTitle(ctx.getString(R.string.crash_sent_title))
-                .setContentText(ctx.getString(R.string.crash_sent_text, AppSettings.crashContact(ctx).orEmpty()))
+                .setContentTitle(ctx.getString(R.string.crash_help_title))
+                .setContentText(ctx.getString(R.string.crash_help_text, number))
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setContentIntent(sendPi)
+                .addAction(0, ctx.getString(R.string.crash_help_send), sendPi)
+                .addAction(0, ctx.getString(R.string.crash_help_call), callPi)
                 .setAutoCancel(true)
                 .build(),
         )
