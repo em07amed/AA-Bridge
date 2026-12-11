@@ -72,7 +72,7 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
             CarCard(
                 "🚗 " + stringResource(R.string.card_last_trip),
                 last?.let { Trip.km(it.meters) + " " + stringResource(R.string.card_km) } ?: "—",
-                last?.let { when_.format(Date(it.start)) } ?: stringResource(R.string.card_no_trips),
+                last?.let { t -> when_.format(Date(t.start)) + (t.score?.let { " • ⭐ ${it.value}" } ?: "") } ?: stringResource(R.string.card_no_trips),
                 Modifier.weight(1f), onClick = openTrips,
             )
             CarCard(

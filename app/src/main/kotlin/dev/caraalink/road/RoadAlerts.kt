@@ -538,7 +538,7 @@ object RoadAlerts {
         if (rest.tick(now, kmh > 8) && AppSettings.restReminder(app ?: return)) {
             say(vs(R.string.rest_say, (rest.drivenMs / 3_600_000.0).roundToInt()))
         }
-        if (kmh >= 2) trip?.add(at, kmh, now)
+        if (kmh >= 2) trip?.add(at, kmh, now, speeding)
         val obd = ObdLink.latest
         val lph = obd.lph
         if (obd.connected && lph != null && fuelAt != 0L) trip?.addFuel(lph, (now - fuelAt) / 1000.0)
@@ -791,14 +791,24 @@ object RoadAlerts {
         OilChange.addDriven(ctx, t.meters)
         val cost = TripStats.cost(t.litres, AppSettings.fuelPrice(ctx))
         if (t.worthSummary) runCatching {
-            TripLog.add(ctx, TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost))
+            TripLog.add(
+                ctx,
+                TripRecord(
+                    t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, t.litres, cost,
+                    t.harshBrakes, t.harshAccels, (t.overMs / 1000).toInt(),
+                ),
+            )
         }.onFailure { logger?.log("trip log failed: $it") }
-        logger?.log("trip done: ${t.meters.roundToInt()} m, ${t.minutes} min, max ${t.maxKmh.roundToInt()}, over ${t.overCount}")
+        val score = TripRecord(t.startedAt, t.endedAt, t.meters, t.maxKmh.roundToInt(), t.overCount, 0.0, 0.0,
+            t.harshBrakes, t.harshAccels, (t.overMs / 1000).toInt()).score
+        logger?.log("trip done: ${t.meters.roundToInt()} m, ${t.minutes} min, max ${t.maxKmh.roundToInt()}, over ${t.overCount}, " +
+            "brakes ${t.harshBrakes}, starts ${t.harshAccels}, over ${t.overMs / 1000}s, score ${score?.value}")
         if (!t.worthSummary || !AppSettings.roadTripSummary(ctx)) return
         val text = ctx.getString(
             R.string.road_trip_summary, Trip.km(t.meters), Trip.duration(t.minutes), t.maxKmh.roundToInt(), t.overCount,
         ) + (t.litresPer100?.let { ctx.getString(R.string.road_trip_fuel, String.format(Locale.US, "%.1f", it)) } ?: "") +
-            (if (t.litres > 0) ctx.getString(R.string.road_trip_cost, cost.roundToInt()) else "")
+            (if (t.litres > 0) ctx.getString(R.string.road_trip_cost, cost.roundToInt()) else "") +
+            (score?.let { ctx.getString(R.string.score_in_summary, it.value) } ?: "")
         tripCard = text
         runCatching { TripNotifier.notify(ctx, text, at) }.onFailure { logger?.log("trip notification failed: $it") }
         publish()

@@ -33,7 +33,12 @@ object TripLog {
         for (t in keep) arr.put(
             JSONObject()
                 .put("start", t.start).put("end", t.end).put("m", t.meters)
-                .put("max", t.maxKmh).put("over", t.overCount).put("l", t.litres).put("cost", t.cost),
+                .put("max", t.maxKmh).put("over", t.overCount).put("l", t.litres).put("cost", t.cost)
+                .apply {
+                    t.harshBrakes?.let { put("hb", it) }
+                    t.harshAccels?.let { put("ha", it) }
+                    t.overSecs?.let { put("os", it) }
+                },
         )
         val f = file(ctx)
         val tmp = File(f.parentFile, f.name + ".tmp")
@@ -52,6 +57,9 @@ object TripLog {
                 TripRecord(
                     o.getLong("start"), o.getLong("end"), o.getDouble("m"), o.optInt("max"), o.optInt("over"),
                     o.optDouble("l", 0.0), o.optDouble("cost", 0.0),
+                    if (o.has("hb")) o.getInt("hb") else null,
+                    if (o.has("ha")) o.getInt("ha") else null,
+                    if (o.has("os")) o.getInt("os") else null,
                 )
             }
         }.getOrDefault(emptyList())

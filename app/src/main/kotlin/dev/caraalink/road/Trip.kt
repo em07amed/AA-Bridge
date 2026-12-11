@@ -18,8 +18,35 @@ class Trip(val startedAt: Long) {
         private set
     private var prev: LatLon? = null
 
-    /** A GPS fix while the trip runs. Jumps (a fix after a tunnel, a bad fix) are not counted as driven. */
-    fun add(at: LatLon, kmh: Double, now: Long) {
+    /** Hard stops: speed falling by [HARSH_BRAKE] km/h a second or more (counted once per 5 s). */
+    var harshBrakes = 0
+        private set
+    /** Hard starts: speed rising by [HARSH_ACCEL] km/h a second or more. */
+    var harshAccels = 0
+        private set
+    /** Time spent over the limit, ms. */
+    var overMs = 0L
+        private set
+    private var prevKmh: Double? = null
+    private var lastHarsh = -60_000L
+
+    /**
+     * A GPS fix while the trip runs; [speeding] is true while over the limit. Jumps (a fix after a
+     * tunnel, a bad fix) are not counted as driven.
+     */
+    fun add(at: LatLon, kmh: Double, now: Long, speeding: Boolean = false) {
+        val dtMs = now - endedAt
+        prevKmh?.let { before ->
+            if (dtMs in 500..4_000) {
+                val rate = (kmh - before) / (dtMs / 1000.0)
+                if (now - lastHarsh >= 5_000) {
+                    if (rate <= -HARSH_BRAKE) { harshBrakes++; lastHarsh = now }
+                    else if (rate >= HARSH_ACCEL) { harshAccels++; lastHarsh = now }
+                }
+            }
+            if (speeding && dtMs in 0..5_000) overMs += dtMs
+        }
+        prevKmh = kmh
         val p = prev
         if (p != null) {
             val d = RoadMath.distanceM(p, at)
@@ -55,6 +82,10 @@ class Trip(val startedAt: Long) {
     val worthSummary: Boolean get() = meters >= 500
 
     companion object {
+        /** km/h lost per second that counts as a hard stop (about 0.34 g). */
+        const val HARSH_BRAKE = 12.0
+        /** km/h gained per second that counts as a hard start (about 0.31 g). */
+        const val HARSH_ACCEL = 11.0
 
         /** "12.4" km, one decimal under 100 km. */
         fun km(meters: Double): String {

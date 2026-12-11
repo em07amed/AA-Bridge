@@ -174,4 +174,51 @@ class ExtrasTest {
         assertEquals(59_800.0, Maintenance.nextOilKm(49_800.0, 10_000.0, null)!!, 0.0)
         assertEquals(58_000.0, Maintenance.nextOilKm(49_800.0, 10_000.0, 58_000.0)!!, 0.0)
     }
+
+    @Test
+    fun driverScore() {
+        val h = 3_600_000L
+        val calm = TripRecord(0, h, 60_000.0, 110, 0, 0.0, 0.0, harshBrakes = 0, harshAccels = 0, overSecs = 0)
+        assertEquals(100, calm.score!!.value)
+        assertEquals(DriverScore.Grade.EXCELLENT, calm.score!!.grade)
+        // 20 km, a quarter of the hour over the limit, 2 stretches, 3 hard stops, 1 hard start, 150 top.
+        val rough = TripRecord(0, h, 20_000.0, 150, 2, 0.0, 0.0, harshBrakes = 3, harshAccels = 1, overSecs = 900)
+        val s = rough.score!!
+        // off: time min(35, .25*150=37.5)=35; stretches 2*.5*3=3; brakes 3*.5*8=12; accels 1*.5*5=2.5; top 5 → 57.5 → 42.5
+        assertEquals(43, s.value)
+        assertEquals(DriverScore.Grade.POOR, s.grade)
+        assertEquals(DriverScore.Reason.SPEEDING_TIME, s.reasons.first())
+        assertEquals(null, TripRecord(0, h, 1.0, 1, 0, 0.0, 0.0).score)
+        // Hard stop detection from GPS speeds.
+        val t = Trip(0)
+        t.add(LatLon(30.0, 31.0), 80.0, 1_000)
+        t.add(LatLon(30.0001, 31.0), 60.0, 2_000) // -20 km/h in 1 s
+        t.add(LatLon(30.0002, 31.0), 45.0, 3_000) // within 5 s: not counted again
+        t.add(LatLon(30.0003, 31.0), 50.0, 4_000, speeding = true)
+        assertEquals(1, t.harshBrakes)
+        assertEquals(1_000L, t.overMs)
+    }
+
+    @Test
+    fun tripBuckets() {
+        val zone = java.time.ZoneId.of("Africa/Cairo")
+        fun at(y: Int, m: Int, d: Int) = java.time.LocalDate.of(y, m, d).atTime(10, 0).atZone(zone).toInstant().toEpochMilli()
+        val trips = listOf(
+            TripRecord(at(2026, 12, 11), at(2026, 12, 11) + 600_000, 5_000.0, 60, 0, 0.0, 10.0),
+            TripRecord(at(2026, 12, 9), at(2026, 12, 9) + 600_000, 7_000.0, 60, 0, 0.0, 20.0),
+            TripRecord(at(2026, 11, 2), at(2026, 11, 2) + 600_000, 3_000.0, 60, 0, 0.0, 5.0),
+        )
+        val today = java.time.LocalDate.of(2026, 12, 11) // a Friday
+        val days = TripStats.buckets(trips, Period.DAY, 7, today, zone)
+        assertEquals(7, days.size)
+        assertEquals(today, days.last().start)
+        assertEquals(5_000.0, days.last().meters, 0.1)
+        assertEquals(7_000.0, days[4].meters, 0.1)
+        val weeks = TripStats.buckets(trips, Period.WEEK, 4, today, zone)
+        assertEquals(java.time.LocalDate.of(2026, 12, 5), weeks.last().start) // Saturday
+        assertEquals(2, weeks.last().trips.size)
+        val months = TripStats.buckets(trips, Period.MONTH, 3, today, zone)
+        assertEquals(listOf(1, 2), months.takeLast(2).map { it.trips.size })
+        assertEquals(30.0, months.last().cost, 0.01)
+    }
 }
