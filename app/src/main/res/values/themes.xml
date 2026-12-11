@@ -4,15 +4,44 @@
       Material-family parent is required: SettingsActivity extends
       AppCompatActivity, which throws IllegalStateException at runtime if the
       app theme isn't a Theme.AppCompat (or Theme.MaterialComponents, which
-      extends it) descendant. The app previously had no android:theme at all,
-      so it fell back to the platform's default theme -> that crash.
+      extends it) descendant.
+      Always dark (not DayNight): the text colours are light, so a light
+      dialog with a phone in light mode showed white text on white.
     -->
-    <style name="Theme.CarAALink" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.CarAALink" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/caraalink_primary</item>
         <item name="colorPrimaryDark">@color/caraalink_primary_dark</item>
+        <item name="colorPrimaryVariant">@color/caraalink_primary_dark</item>
+        <item name="colorSecondary">@color/caraalink_primary</item>
         <item name="colorAccent">@color/caraalink_primary</item>
+        <item name="colorOnPrimary">#03200E</item>
+        <item name="colorSurface">@color/caraalink_surface</item>
+        <item name="colorOnSurface">@color/caraalink_text_primary</item>
+        <item name="android:colorBackground">@color/caraalink_background</item>
         <item name="android:windowBackground">@color/caraalink_background</item>
         <item name="android:textColorPrimary">@color/caraalink_text_primary</item>
         <item name="android:textColorSecondary">@color/caraalink_text_secondary</item>
+        <item name="alertDialogTheme">@style/Theme.CarAALink.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/Theme.CarAALink.Dialog</item>
+        <item name="android:alertDialogTheme">@style/Theme.CarAALink.Dialog</item>
+        <item name="android:datePickerDialogTheme">@style/Theme.CarAALink.DatePicker</item>
+    </style>
+
+    <style name="Theme.CarAALink.Dialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="colorPrimary">@color/caraalink_primary</item>
+        <item name="colorAccent">@color/caraalink_primary</item>
+        <item name="colorSurface">@color/caraalink_surface</item>
+        <item name="colorOnSurface">@color/caraalink_text_primary</item>
+        <item name="android:windowBackground">@color/caraalink_surface</item>
+        <item name="android:textColorPrimary">@color/caraalink_text_primary</item>
+        <item name="android:textColorSecondary">@color/caraalink_text_secondary</item>
+        <item name="android:colorAccent">@color/caraalink_primary</item>
+    </style>
+
+    <!-- The framework date picker needs a framework dialog theme. -->
+    <style name="Theme.CarAALink.DatePicker" parent="android:Theme.Material.Dialog">
+        <item name="android:colorAccent">@color/caraalink_primary</item>
+        <item name="android:colorPrimary">@color/caraalink_primary_dark</item>
+        <item name="android:colorBackground">@color/caraalink_surface</item>
     </style>
 </resources>
