@@ -4,6 +4,8 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -75,6 +77,7 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
     val when_ = remember { SimpleDateFormat("EEE d MMM • h:mm a", Locale.getDefault()) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HealthCard(refresh)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val last = trips.maxByOrNull { it.start }
             CarCard(
@@ -344,5 +347,82 @@ private fun RenewDialog(d: CarDate, onDone: () -> Unit) {
             }
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+private val HEALTH_TITLES = mapOf(
+    dev.caraalink.obd.CarHealth.Kind.COOLANT_HOT to R.string.health_coolant_hot,
+    dev.caraalink.obd.CarHealth.Kind.OIL_HOT to R.string.health_oil_hot,
+    dev.caraalink.obd.CarHealth.Kind.BATTERY_LOW to R.string.health_battery_low,
+    dev.caraalink.obd.CarHealth.Kind.NOT_CHARGING to R.string.health_not_charging,
+    dev.caraalink.obd.CarHealth.Kind.OVERCHARGING to R.string.health_overcharging,
+    dev.caraalink.obd.CarHealth.Kind.CHECK_ENGINE to R.string.health_check_engine,
+    dev.caraalink.obd.CarHealth.Kind.FUEL_LOW to R.string.health_fuel_low,
+    dev.caraalink.obd.CarHealth.Kind.FUEL_MIXTURE to R.string.health_mixture,
+)
+
+private val HEALTH_ADVICE = mapOf(
+    dev.caraalink.obd.CarHealth.Kind.COOLANT_HOT to R.string.health_coolant_hot_tip,
+    dev.caraalink.obd.CarHealth.Kind.OIL_HOT to R.string.health_oil_hot_tip,
+    dev.caraalink.obd.CarHealth.Kind.BATTERY_LOW to R.string.health_battery_low_tip,
+    dev.caraalink.obd.CarHealth.Kind.NOT_CHARGING to R.string.health_not_charging_tip,
+    dev.caraalink.obd.CarHealth.Kind.OVERCHARGING to R.string.health_overcharging_tip,
+    dev.caraalink.obd.CarHealth.Kind.CHECK_ENGINE to R.string.health_check_engine_tip,
+    dev.caraalink.obd.CarHealth.Kind.FUEL_LOW to R.string.health_fuel_low_tip,
+    dev.caraalink.obd.CarHealth.Kind.FUEL_MIXTURE to R.string.health_mixture_tip,
+)
+
+/**
+ * At the top of the home screen, only when the OBD read something not normal: what, its value and
+ * when. Tap for what it means and what to do; "Seen" hides it until it is read again.
+ */
+@Composable
+private fun HealthCard(refresh: Int) {
+    val ctx = LocalContext.current
+    var bump by remember { mutableStateOf(0) }
+    val issues = remember(refresh, bump) { dev.caraalink.obd.CarHealthLog.load(ctx) }
+    if (issues.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    val clock = remember { SimpleDateFormat("EEE h:mm a", Locale.getDefault()) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A0E0E))
+            .border(1.5.dp, Dash.Red, RoundedCornerShape(16.dp)).clickable { open = true }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("⚠ " + stringResource(R.string.health_title), color = Dash.Red, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        for (e in issues.take(3)) Row {
+            Text(stringResource(HEALTH_TITLES.getValue(e.kind)), Modifier.weight(1f), color = Dash.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(e.value, color = Dash.Red, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+        }
+        if (issues.size > 3) Text(stringResource(R.string.health_more, issues.size - 3), color = Dash.Muted, fontSize = 12.sp)
+        Text(stringResource(R.string.health_seen_at, clock.format(Date(issues.first().last))), color = Dash.Muted, fontSize = 12.sp)
+    }
+    if (open) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text("⚠ " + stringResource(R.string.health_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (e in issues) Column {
+                    Row {
+                        Text(stringResource(HEALTH_TITLES.getValue(e.kind)), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        Text(e.value, color = Dash.Red, fontWeight = FontWeight.Bold)
+                    }
+                    Text(stringResource(HEALTH_ADVICE.getValue(e.kind)), fontSize = 13.sp)
+                    Text(stringResource(R.string.health_seen_at, clock.format(Date(e.last))), color = Dash.Muted, fontSize = 11.sp)
+                }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { dev.caraalink.obd.CarHealthLog.clear(ctx); open = false; bump++ }) {
+                Text(stringResource(R.string.health_seen))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                open = false
+                ctx.startActivity(Intent(ctx, dev.caraalink.obd.ObdActivity::class.java))
+            }) { Text(stringResource(R.string.obd_live_title)) }
+        },
     )
 }

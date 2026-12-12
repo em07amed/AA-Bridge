@@ -497,4 +497,24 @@
     <string name="fuel_price_note">المشاوير الجاية بس هتتحسب بالسعر الجديد.</string>
     <string name="car_pic_choose">اختار صورة</string>
     <string name="car_pic_remove">شيلها</string>
+    <string name="health_title">فحص العربية</string>
+    <string name="health_more">و%1$d كمان</string>
+    <string name="health_seen_at">آخر قراية %1$s</string>
+    <string name="health_seen">شوفتها</string>
+    <string name="health_coolant_hot">الموتور سخن جداً</string>
+    <string name="health_coolant_hot_tip">حرارة الموتور 105° أو أكتر. اركن في مكان آمن، سيب الموتور شغال والتكييف مقفول، وبص على مية الرادياتير بعد ما يبرد. ماتفتحش غطا الرادياتير وهو سخن.</string>
+    <string name="health_oil_hot">الزيت سخن جداً</string>
+    <string name="health_oil_hot_tip">حرارة الزيت 130° أو أكتر. هدّي وسيب الموتور يبرد، وبص على مستوى الزيت.</string>
+    <string name="health_battery_low">البطارية ضعيفة</string>
+    <string name="health_battery_low_tip">أقل من 12 فولت والموتور مطفي: البطارية ضعيفة أو فضيت. اعملها اختبار.</string>
+    <string name="health_not_charging">البطارية مش بتشحن</string>
+    <string name="health_not_charging_tip">أقل من 13 فولت والموتور شغال: ممكن الدينامو أو السير ما بيشحنوش. اكشف على الشحن قريب.</string>
+    <string name="health_overcharging">الشحن عالي</string>
+    <string name="health_overcharging_tip">أكتر من 15 فولت والموتور شغال: ممكن منظّم الشحن بايظ، وده بيبوّظ البطارية. اكشف عليه.</string>
+    <string name="health_check_engine">لمبة العطل</string>
+    <string name="health_check_engine_tip">العربية سجّلت أكواد أعطال. معناها في الإعدادات ← OBD ← أكواد الأعطال.</string>
+    <string name="health_fuel_low">البنزين قليل</string>
+    <string name="health_fuel_low_tip">15% أو أقل في التانك.</string>
+    <string name="health_mixture">خلط البنزين مش مظبوط</string>
+    <string name="health_mixture_tip">الموتور بيعدّل الخلط كتير (أكتر من 25%): غالباً تسريب هوا، أو حساس هوا وسخ، أو ضغط بنزين ضعيف. اكشف عليه.</string>
 </resources>

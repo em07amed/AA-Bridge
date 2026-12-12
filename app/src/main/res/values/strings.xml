@@ -517,4 +517,24 @@
     <string name="fuel_price_note">New drives use the new price.</string>
     <string name="car_pic_choose">Choose a picture</string>
     <string name="car_pic_remove">Remove</string>
+    <string name="health_title">Car check</string>
+    <string name="health_more">and %1$d more</string>
+    <string name="health_seen_at">Last read %1$s</string>
+    <string name="health_seen">Seen</string>
+    <string name="health_coolant_hot">Engine too hot</string>
+    <string name="health_coolant_hot_tip">Coolant at 105° or more. Pull over safely, let it idle with the A/C off, and check the coolant once the engine has cooled. Never open the radiator cap hot.</string>
+    <string name="health_oil_hot">Oil too hot</string>
+    <string name="health_oil_hot_tip">Oil at 130° or more. Ease off and let the engine cool; check the oil level.</string>
+    <string name="health_battery_low">Battery low</string>
+    <string name="health_battery_low_tip">Under 12 V with the engine off: the battery is weak or was drained. Have it tested.</string>
+    <string name="health_not_charging">Battery not charging</string>
+    <string name="health_not_charging_tip">Under 13 V with the engine running: the alternator or its belt may not be charging. Have the charging checked soon.</string>
+    <string name="health_overcharging">Charging too high</string>
+    <string name="health_overcharging_tip">Over 15 V with the engine running: the voltage regulator may be faulty, which can damage the battery. Have it checked.</string>
+    <string name="health_check_engine">Check engine</string>
+    <string name="health_check_engine_tip">The car stored trouble codes. Their meanings are under Settings → OBD → Trouble codes.</string>
+    <string name="health_fuel_low">Fuel low</string>
+    <string name="health_fuel_low_tip">15% or less in the tank.</string>
+    <string name="health_mixture">Fuel mixture off</string>
+    <string name="health_mixture_tip">The engine is correcting the fuel mixture a lot (over 25%): often an air leak, a dirty air sensor or weak fuel pressure. Have it checked.</string>
 </resources>
