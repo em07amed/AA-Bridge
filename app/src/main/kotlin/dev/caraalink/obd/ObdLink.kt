@@ -238,6 +238,7 @@ object ObdLink {
                 at = System.currentTimeMillis(),
             )
             remember(latest)
+            CarHealthLog.record(ctx, CarHealth.check(latest), latest.at)
             cycle++
             val rest = 500 - (System.currentTimeMillis() - started)
             if (rest > 0) Thread.sleep(rest)

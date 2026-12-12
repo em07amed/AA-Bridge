@@ -87,4 +87,18 @@ class Elm327Test {
         assertEquals(25.0, Elm327.decode(Elm327.AMBIENT, intArrayOf(65))!!, 0.01)
         assertEquals(101.0, Elm327.decode(Elm327.BARO, intArrayOf(101))!!, 0.01)
     }
+
+    @Test
+    fun carHealthFindings() {
+        val ok = ObdReading(connected = true, coolantC = 90.0, volts = 14.1, rpm = 800.0, fuelPct = 60.0)
+        assertEquals(0, CarHealth.check(ok).size)
+        val bad = ObdReading(connected = true, coolantC = 108.0, volts = 12.4, rpm = 900.0, fuelPct = 10.0, mil = true, codes = listOf("P0171"),
+            values = mapOf(Elm327.STFT1 to 18.0, Elm327.LTFT1 to 12.0))
+        assertEquals(listOf(CarHealth.Kind.COOLANT_HOT, CarHealth.Kind.NOT_CHARGING, CarHealth.Kind.CHECK_ENGINE, CarHealth.Kind.FUEL_LOW, CarHealth.Kind.FUEL_MIXTURE),
+            CarHealth.check(bad).map { it.kind })
+        assertEquals("P0171", CarHealth.check(bad)[2].value)
+        val off = ObdReading(connected = true, volts = 11.7, rpm = 0.0)
+        assertEquals(listOf(CarHealth.Kind.BATTERY_LOW), CarHealth.check(off).map { it.kind })
+        assertEquals(0, CarHealth.check(bad.copy(connected = false)).size)
+    }
 }
