@@ -537,4 +537,6 @@
     <string name="health_fuel_low_tip">15% or less in the tank.</string>
     <string name="health_mixture">Fuel mixture off</string>
     <string name="health_mixture_tip">The engine is correcting the fuel mixture a lot (over 25%): often an air leak, a dirty air sensor or weak fuel pressure. Have it checked.</string>
+    <string name="health_all_ok">All readings normal</string>
+    <string name="health_never">No readings yet</string>
 </resources>

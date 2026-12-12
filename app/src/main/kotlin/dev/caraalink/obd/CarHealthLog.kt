@@ -26,12 +26,17 @@ object CarHealthLog {
         }.getOrDefault(emptyList())
     }
 
-    /** Records the findings of one reading (at most every 10 s). */
+    /** When the OBD last gave a reading, ms; 0 when never. */
+    fun lastCheck(ctx: Context): Long = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("checked", 0)
+
+    /** Records the findings of one reading (at most every 10 s), and when the car was last read. */
     @Synchronized
     fun record(ctx: Context, issues: List<CarHealth.Issue>, now: Long) {
-        if (issues.isEmpty() || now - lastSave < 10_000) return
+        if (now - lastSave < 10_000) return
         lastSave = now
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        p.edit().putLong("checked", now).apply()
+        if (issues.isEmpty()) return
         val o = runCatching { JSONObject(p.getString(KEY, null) ?: "{}") }.getOrDefault(JSONObject())
         for (i in issues) {
             val first = o.optJSONObject(i.kind.name)?.optLong("f", now) ?: now

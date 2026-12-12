@@ -517,4 +517,6 @@
     <string name="health_fuel_low_tip">15% أو أقل في التانك.</string>
     <string name="health_mixture">خلط البنزين مش مظبوط</string>
     <string name="health_mixture_tip">الموتور بيعدّل الخلط كتير (أكتر من 25%): غالباً تسريب هوا، أو حساس هوا وسخ، أو ضغط بنزين ضعيف. اكشف عليه.</string>
+    <string name="health_all_ok">كل القراءات طبيعية</string>
+    <string name="health_never">لسه مفيش قراءات</string>
 </resources>

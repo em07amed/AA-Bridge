@@ -143,14 +143,26 @@ fun CarCards(refresh: Int, onOpenSettings: () -> Unit) {
             },
             onClick = { showCar = true },
         )
-        CarCard(
-            "🔌 OBD",
-            stringResource(if (obdOn) R.string.card_obd_on else R.string.card_obd_off),
-            if (obdOn) AppSettings.obdDevice(ctx) ?: " " else stringResource(R.string.card_obd_hint),
-            Modifier.fillMaxWidth(),
-            valueColor = if (obdOn) Dash.Teal else Dash.Muted,
-            onClick = if (obdOn) ({ ctx.startActivity(Intent(ctx, dev.caraalink.obd.ObdActivity::class.java)) }) else onOpenSettings,
-        )
+        // OBD: one slim line.
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Dash.Tile)
+                .border(1.dp, Dash.TileBorder, RoundedCornerShape(12.dp))
+                .clickable(onClick = if (obdOn) ({ ctx.startActivity(Intent(ctx, dev.caraalink.obd.ObdActivity::class.java)) }) else onOpenSettings)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text("🔌 OBD", color = Dash.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.size(8.dp))
+            Text(
+                stringResource(if (obdOn) R.string.card_obd_on else R.string.card_obd_off),
+                color = if (obdOn) Dash.Teal else Dash.Muted, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.weight(1f))
+            Text(
+                if (obdOn) AppSettings.obdDevice(ctx).orEmpty() else stringResource(R.string.card_obd_hint),
+                color = Dash.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -381,9 +393,29 @@ private fun HealthCard(refresh: Int) {
     val ctx = LocalContext.current
     var bump by remember { mutableStateOf(0) }
     val issues = remember(refresh, bump) { dev.caraalink.obd.CarHealthLog.load(ctx) }
-    if (issues.isEmpty()) return
     var open by remember { mutableStateOf(false) }
     val clock = remember { SimpleDateFormat("EEE h:mm a", Locale.getDefault()) }
+    if (issues.isEmpty()) {
+        // All normal (or never read): a small green line, tap for the live readings.
+        val checked = remember(refresh) { dev.caraalink.obd.CarHealthLog.lastCheck(ctx) }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0A1F12))
+                .border(1.dp, Dash.Teal.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                .clickable { ctx.startActivity(Intent(ctx, dev.caraalink.obd.ObdActivity::class.java)) }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("✓ " + stringResource(R.string.health_title), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(if (checked > 0) R.string.health_all_ok else R.string.health_never),
+                    color = Dash.Text, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                )
+            }
+            if (checked > 0) Text(clock.format(Date(checked)), color = Dash.Muted, fontSize = 12.sp)
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A0E0E))
             .border(1.5.dp, Dash.Red, RoundedCornerShape(16.dp)).clickable { open = true }
