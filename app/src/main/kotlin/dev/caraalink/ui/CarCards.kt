@@ -258,9 +258,50 @@ private fun loadCarPicture(ctx: android.content.Context): androidx.compose.ui.gr
 private fun saveCarPicture(ctx: android.content.Context, uri: android.net.Uri): Boolean = runCatching {
     val src = ctx.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }!!
     val k = minOf(1f, 512f / maxOf(src.width, src.height))
-    val bmp = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
+    val scaled = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * k).toInt(), (src.height * k).toInt(), true) else src
+    val bmp = clearPlainBackground(scaled.copy(android.graphics.Bitmap.Config.ARGB_8888, true))
     java.io.FileOutputStream(carPictureFile(ctx)).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
 }.isSuccess
+
+/**
+ * Many "PNG" logos arrive with a white (or plain) background instead of a transparent one, and
+ * some galleries hand the picture over as a JPEG. When the picture has no transparency and its
+ * corners share one light colour, that colour is made transparent from the edges inwards
+ * (flood fill), so the white inside the logo stays.
+ */
+private fun clearPlainBackground(b: android.graphics.Bitmap): android.graphics.Bitmap {
+    val w = b.width
+    val h = b.height
+    val px = IntArray(w * h)
+    b.getPixels(px, 0, w, 0, 0, w, h)
+    if (px.any { (it ushr 24) < 250 }) return b // already has transparency
+    val corners = intArrayOf(px[0], px[w - 1], px[(h - 1) * w], px[h * w - 1])
+    fun lum(c: Int) = ((c shr 16 and 0xFF) + (c shr 8 and 0xFF) + (c and 0xFF)) / 3
+    val bg = corners[0]
+    fun near(a: Int, c: Int, tol: Int) =
+        kotlin.math.abs((a shr 16 and 0xFF) - (c shr 16 and 0xFF)) <= tol &&
+            kotlin.math.abs((a shr 8 and 0xFF) - (c shr 8 and 0xFF)) <= tol &&
+            kotlin.math.abs((a and 0xFF) - (c and 0xFF)) <= tol
+    if (lum(bg) < 200 || corners.any { !near(it, bg, 24) }) return b // not a plain light background
+    val seen = BooleanArray(w * h)
+    val stack = ArrayDeque<Int>()
+    for (x in 0 until w) { stack.addLast(x); stack.addLast((h - 1) * w + x) }
+    for (y in 0 until h) { stack.addLast(y * w); stack.addLast(y * w + w - 1) }
+    while (stack.isNotEmpty()) {
+        val i = stack.removeLast()
+        if (seen[i] || !near(px[i], bg, 40)) continue
+        seen[i] = true
+        px[i] = 0
+        val x = i % w
+        val y = i / w
+        if (x > 0) stack.addLast(i - 1)
+        if (x < w - 1) stack.addLast(i + 1)
+        if (y > 0) stack.addLast(i - w)
+        if (y < h - 1) stack.addLast(i + w)
+    }
+    b.setPixels(px, 0, w, 0, 0, w, h)
+    return b
+}
 
 /** The car's details from the licence, and the fuel price used for each drive's cost. */
 @Composable
