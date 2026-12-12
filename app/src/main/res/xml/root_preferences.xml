@@ -259,6 +259,14 @@
 
     <PreferenceCategory android:title="@string/service_category">
         <Preference
+            android:key="backup_export"
+            android:title="@string/backup_export_title"
+            android:summary="@string/backup_export_summary" />
+        <Preference
+            android:key="backup_import"
+            android:title="@string/backup_import_title"
+            android:summary="@string/backup_import_summary" />
+        <Preference
             android:key="trips_history"
             android:title="@string/trips_title"
             android:summary="@string/trips_summary" />

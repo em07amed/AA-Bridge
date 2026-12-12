@@ -539,4 +539,12 @@
     <string name="health_mixture_tip">The engine is correcting the fuel mixture a lot (over 25%): often an air leak, a dirty air sensor or weak fuel pressure. Have it checked.</string>
     <string name="health_all_ok">All readings normal</string>
     <string name="health_never">No readings yet</string>
+    <string name="backup_export_title">💾 Export my data</string>
+    <string name="backup_export_summary">Trips, maintenance, car details and settings in one file, to move them to another phone or app.</string>
+    <string name="backup_import_title">📥 Import data</string>
+    <string name="backup_import_summary">Replace this app\'s data with an exported file.</string>
+    <string name="backup_exported">Exported.</string>
+    <string name="backup_import_confirm">This replaces all trips, maintenance, car details and settings here with the file\'s. Continue?</string>
+    <string name="backup_imported">Imported. Restarting…</string>
+    <string name="backup_import_failed">That file is not a Drive Bridge backup.</string>
 </resources>

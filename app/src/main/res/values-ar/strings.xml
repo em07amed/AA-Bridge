@@ -519,4 +519,12 @@
     <string name="health_mixture_tip">الموتور بيعدّل الخلط كتير (أكتر من 25%): غالباً تسريب هوا، أو حساس هوا وسخ، أو ضغط بنزين ضعيف. اكشف عليه.</string>
     <string name="health_all_ok">كل القراءات طبيعية</string>
     <string name="health_never">لسه مفيش قراءات</string>
+    <string name="backup_export_title">💾 صدّر بياناتي</string>
+    <string name="backup_export_summary">المشاوير والصيانة وبيانات العربية والإعدادات في ملف واحد، تنقلهم لموبايل أو أبلكيشن تاني.</string>
+    <string name="backup_import_title">📥 استورد البيانات</string>
+    <string name="backup_import_summary">تحط بيانات ملف متصدّر مكان بيانات الأبلكيشن ده.</string>
+    <string name="backup_exported">اتصدّرت.</string>
+    <string name="backup_import_confirm">ده هيحط المشاوير والصيانة وبيانات العربية والإعدادات اللي في الملف مكان اللي هنا. تكمل؟</string>
+    <string name="backup_imported">اتنقلت. الأبلكيشن هيفتح من جديد…</string>
+    <string name="backup_import_failed">الملف ده مش نسخة من Drive Bridge.</string>
 </resources>
